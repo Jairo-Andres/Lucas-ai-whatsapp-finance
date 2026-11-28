@@ -20,7 +20,7 @@ from app.llm import crear_llm
 DATOS = Path(__file__).resolve().parent.parent / "tests" / "data"
 HOLDOUT = "mensajes_holdout.jsonl"
 UMBRALES = {"monto": 1.0, "tipo": 0.95, "categoria": 0.85, "intencion": 0.90}
-# Recuperación del RAG (solo se exige al modelo de producción, fastembed).
+# Recuperación del RAG: el gate de CI usa fastembed (no necesita API key); producción usa Gemini.
 # Rechazo medido con fastembed: 13/20 (65 %). Las ajenas que pasan son de finanzas sin respuesta en la base.
 UMBRALES_RAG = {"hit@3": 0.80, "rechazo_fuera_de_dominio": 0.60}
 
