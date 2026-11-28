@@ -1,0 +1,13 @@
+# n8n local para orquestar las tareas del bot. Uso: docker compose -f n8n/docker-compose.yml up -d
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=America/Bogota
+      - TZ=America/Bogota
+    volumes:
+      - n8n_data:/home/node/.n8n
+volumes:
+  n8n_data:

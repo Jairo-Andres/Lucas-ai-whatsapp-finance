@@ -24,6 +24,11 @@ class Usuario(Base):
     # El teléfono no se guarda en claro: solo un hash con sal (seudonimización).
     telefono_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     creado: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Para mensajes proactivos (resumen semanal, alertas). Solo se guarda el ID de usuario
+    # por empresa que envía Meta (BSUID), que no es el número; si llega un número, no se guarda.
+    destino: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # WhatsApp solo deja escribir texto libre dentro de las 24 h siguientes a este momento.
+    ultimo_mensaje: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Movimiento(Base):
@@ -87,6 +92,15 @@ def obtener_o_crear_usuario(s: Session, telefono: str) -> Usuario:
         usuario = Usuario(telefono_hash=h)
         s.add(usuario)
         s.flush()
+    return usuario
+
+
+def registrar_contacto(s: Session, remitente: str, ahora: datetime | None = None) -> Usuario:
+    usuario = obtener_o_crear_usuario(s, remitente)
+    usuario.ultimo_mensaje = ahora or datetime.now(timezone.utc)
+    if not remitente.isdigit():
+        usuario.destino = remitente
+    s.commit()
     return usuario
 
 

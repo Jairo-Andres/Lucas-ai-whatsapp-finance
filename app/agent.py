@@ -26,9 +26,10 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import db, rag
+from app import db, panel, rag
 from app.amounts import extraer_monto
 from app.bot import AYUDA, pesos, texto_resumen
+from app.config import settings
 from app.embeddings import Embedder, HashEmbedder
 from app.extraction import LLM, Categoria, Tipo, _sin_tildes, extraer
 from app.vectores import AlmacenVectorial
@@ -45,6 +46,7 @@ class Intencion(str, Enum):
     preguntar = "preguntar"
     resumen = "resumen"
     deshacer = "deshacer"
+    panel = "panel"
     ayuda = "ayuda"
     no_entendi = "no_entendi"
 
@@ -62,6 +64,7 @@ class Estado(TypedDict, total=False):
 
 _AYUDA = {"ayuda", "hola", "help", "/start", "menu", "buenas", "buenos dias"}
 _RESUMEN = {"resumen", "saldo", "balance", "resumen del mes"}
+_PANEL = {"panel", "dashboard", "graficas", "grafica", "mi panel", "ver panel"}
 _DESHACER = re.compile(r"\b(deshacer|borra(r)? (el )?ultimo|elimina(r)? (el )?ultimo|me equivoque)\b")
 _PREGUNTA = re.compile(r"(\?|^(cuanto|cuantos|en que|que tanto|dime cuanto)\b)")
 _SOBRE_MIS_DATOS = re.compile(r"\b(cuanto|cuantos|cuanta|gaste|gastado|gane|ganado|llevo|se me fue|plata)\b")
@@ -75,6 +78,7 @@ Devuelve SOLO JSON: {{"intencion": "<una de {[i.value for i in Intencion]}>"}}
 - buscar: quiere encontrar un movimiento puntual que registró antes
 - preguntar: pregunta general sobre el bot o sobre finanzas personales
 - resumen: pide el resumen o balance general
+- panel: pide ver sus gráficas, dashboard o panel
 - deshacer: quiere borrar o corregir el último registro
 - ayuda: saluda o pide instrucciones
 - no_entendi: cualquier otra cosa"""
@@ -90,6 +94,8 @@ def clasificar_con_reglas(texto: str) -> Intencion | None:
         return Intencion.ayuda
     if t in _RESUMEN:
         return Intencion.resumen
+    if t in _PANEL:
+        return Intencion.panel
     if _DESHACER.search(t):
         return Intencion.deshacer
     if _BUSCAR.search(t):
@@ -253,6 +259,16 @@ def nodo_preguntar(estado: Estado, config: RunnableConfig) -> Estado:
     return {"respuesta": rag.responder_pregunta(estado["texto"], _almacen(config), llm)}
 
 
+def nodo_panel(estado: Estado, config: RunnableConfig) -> Estado:
+    s, _ = _deps(config)
+    usuario = db.obtener_o_crear_usuario(s, estado["telefono"])
+    s.commit()
+    if not settings.panel_secret:
+        return {"respuesta": "El panel no está disponible en este momento."}
+    url = panel.enlace(usuario.id)
+    return {"respuesta": f"📈 Tu panel (válido {panel.VIGENCIA_HORAS} h):\n{url}"}
+
+
 def nodo_ayuda(estado: Estado, config: RunnableConfig) -> Estado:
     return {"respuesta": AYUDA}
 
@@ -270,6 +286,7 @@ def construir_grafo():
         Intencion.preguntar: nodo_preguntar,
         Intencion.resumen: nodo_resumen,
         Intencion.deshacer: nodo_deshacer,
+        Intencion.panel: nodo_panel,
         Intencion.ayuda: nodo_ayuda,
         Intencion.no_entendi: nodo_no_entendi,
     }
@@ -291,6 +308,7 @@ def responder(
     """Respuesta para el usuario, o None si el mensaje es un reintento ya atendido."""
     if not db.marcar_procesado(s, mensaje_id):
         return None
+    db.registrar_contacto(s, telefono)
     final = GRAFO.invoke(
         {"texto": texto, "telefono": telefono, "mensaje_id": mensaje_id},
         config={"configurable": {"session": s, "llm": llm, "embedder": embedder}},

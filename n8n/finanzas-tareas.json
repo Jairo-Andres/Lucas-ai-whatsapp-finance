@@ -1,0 +1,61 @@
+{
+  "name": "Finanzas WhatsApp · tareas programadas",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "weeks", "triggerAtDay": [1], "triggerAtHour": 8 }] }
+      },
+      "id": "a1f0c1e2-0001-4c3b-9a01-000000000001",
+      "name": "Lunes 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://finanzas-whatsapp-ia.onrender.com/tareas/resumen-semanal",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 120000, "retry": { "maxTries": 3, "waitBetweenTries": 30000 } }
+      },
+      "id": "a1f0c1e2-0002-4c3b-9a01-000000000002",
+      "name": "Resumen semanal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "Finanzas API key" } }
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "triggerAtHour": 19 }] }
+      },
+      "id": "a1f0c1e2-0003-4c3b-9a01-000000000003",
+      "name": "Todos los días 19:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://finanzas-whatsapp-ia.onrender.com/tareas/alertas",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 120000, "retry": { "maxTries": 3, "waitBetweenTries": 30000 } }
+      },
+      "id": "a1f0c1e2-0004-4c3b-9a01-000000000004",
+      "name": "Alertas de gasto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 220],
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "Finanzas API key" } }
+    }
+  ],
+  "connections": {
+    "Lunes 8:00": { "main": [[{ "node": "Resumen semanal", "type": "main", "index": 0 }]] },
+    "Todos los días 19:00": { "main": [[{ "node": "Alertas de gasto", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "timezone": "America/Bogota", "executionOrder": "v1" },
+  "active": false
+}

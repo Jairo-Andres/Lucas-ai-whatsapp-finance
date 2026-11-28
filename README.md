@@ -46,6 +46,7 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
 | `¿qué es un fondo de emergencia?` | Respuesta corta con la fuente citada 📚 |
 | `deshacer` | 🗑️ Borra el último movimiento |
 | `resumen` | Ingresos, gastos, balance y gasto por categoría del mes |
+| `panel` | 📈 Enlace personal (válido 24 h) a un panel web con gráficas |
 | `ayuda` | Ejemplos de uso |
 
 ## Ejecutar en local
@@ -99,6 +100,24 @@ Configuración en Claude Desktop (`claude_desktop_config.json`):
 
 Con la misma `DATABASE_URL` del bot, lo que registras por WhatsApp aparece en Claude y viceversa.
 
+## Automatizaciones (n8n) y panel web
+
+n8n solo orquesta: dos disparadores programados llaman a endpoints de la API protegidos con la cabecera `X-API-Key`. El cálculo y el envío viven en la API (`app/reportes.py`), así que están cubiertos por tests.
+
+| Flujo | Cuándo | Qué hace |
+|---|---|---|
+| `POST /tareas/resumen-semanal` | Lunes 8:00 (Bogotá) | Gastos de la semana anterior, variación frente a la previa y top 3 de categorías |
+| `POST /tareas/alertas` | Todos los días 19:00 | Avisa si una categoría supera 1,5 veces su promedio semanal de las 4 semanas previas (mínimo $50.000) |
+
+Restricción de WhatsApp: el texto libre solo se puede enviar dentro de las 24 h siguientes al último mensaje del usuario. Por eso las tareas solo escriben a quien está dentro de esa ventana y reportan cuántos quedaron fuera (`fuera_de_ventana`). Para llegar a todos habría que crear una plantilla aprobada por Meta.
+
+Para usar el flujo:
+1. Levanta n8n con `docker compose -f n8n/docker-compose.yml up -d` (o usa n8n Cloud).
+2. Importa `n8n/finanzas-tareas.json`.
+3. Crea una credencial *Header Auth* llamada `Finanzas API key`, con nombre `X-API-Key` y como valor tu `TAREAS_API_KEY`.
+
+**Panel web:** al escribir `panel`, el bot responde con un enlace firmado con HMAC que caduca en 24 h. No hay cuentas ni contraseñas, el token solo identifica al usuario interno (nunca el teléfono) y la página lo borra de la barra de direcciones al abrirse. Muestra ingresos y gastos por mes, gastos por categoría y los últimos movimientos (Chart.js).
+
 ## Despliegue
 
 | Parte | Servicio | Nota |
@@ -111,7 +130,17 @@ Si algo falla: `/health` debe responder `ok`; revisa los logs de Render (los err
 
 ## Resultados de la evaluación
 
-Salida de `python -m evals.run` con los datasets de `tests/data/`. Son pocos casos y los escribí yo, así que sirven para detectar regresiones, no como medida definitiva de calidad.
+Salida de `python -m evals.run` con los datasets de `tests/data/`. Los casos los escribí yo, así que sirven para detectar regresiones, no como medida definitiva de calidad.
+
+**Extracción en mensajes no vistos.** Son 115 mensajes de holdout (`mensajes_holdout.jsonl`) que no se usaron para escribir las reglas. LLM: `openai/gpt-oss-120b` vía Groq.
+
+| Holdout (115 mensajes) | Reglas | Híbrido (reglas + LLM) | Solo LLM |
+|---|---|---|---|
+| Monto | 98 % | 98 % | 99 % |
+| Tipo (gasto/ingreso) | 96 % | 100 % | 99 % |
+| Categoría | 55 % | 90 % | 90 % |
+
+En los 40 mensajes con los que se escribieron, las reglas aciertan el 100 % de las categorías; en el holdout, solo el 55 %. Las reglas no generalizan, y el LLM cubre esa brecha.
 
 | Recuperación del RAG | hash (línea base) | fastembed (producción) |
 |---|---|---|
@@ -120,14 +149,14 @@ Salida de `python -m evals.run` con los datasets de `tests/data/`. Son pocos cas
 | MRR | 0,70 | 0,80 |
 | Preguntas ajenas rechazadas | 0 % | 100 % |
 
-Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similitud y las ajenas como máximo 0,23. Por eso el umbral de rechazo es 0,30.
+Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similitud y las ajenas como máximo 0,23. Por eso el umbral de rechazo es 0,30. En producción se usa Gemini (`gemini-embedding-001`, 384 dimensiones), con hit@1 de 93 % y hit@3 de 96 %. Su umbral (0,61) queda entre la pregunta ajena con mayor puntaje (0,59) y la del dominio con menor puntaje (0,63). Con solo 4 preguntas ajenas, ese margen hay que vigilarlo.
 
 ## Hoja de ruta
 - [x] **Fase 1:** webhook, extracción híbrida, base de datos, tests y CI
 - [x] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
 - [x] **Fase 3:** RAG con pgvector (base de conocimiento con fuentes y búsqueda semántica de movimientos)
 - [x] **Fase 4:** servidor MCP propio (6 herramientas, recurso y prompt)
-- [ ] **Fase 5:** flujos de n8n (resumen semanal, alertas) y dashboard web
+- [x] **Fase 5:** flujos de n8n (resumen semanal, alertas) y panel web con enlace firmado
 - [ ] **Fase 6:** clasificador clásico (scikit-learn) frente al LLM
 
 Inspirado en la idea de los bots de gastos por chat, como [WhatsApp-Expense-Income-Tracker](https://github.com/00CARLOSECG00/WhatsApp-Expense-Income-Tracker). Implementación y arquitectura propias.
@@ -145,7 +174,10 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
 - **RAG with pgvector:** a knowledge base chunked by section, embedded with a local multilingual model (fastembed) and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
 - **Custom MCP server** (official Python SDK) with six annotated tools (read-only vs. destructive), a resource, and a prompt, so Claude Desktop can log, query, and search your finances.
-- **Roadmap:** n8n workflows and a classic-ML baseline.
+- **n8n automations:** scheduled workflows call API-key-protected endpoints for a weekly summary and unusual-spending alerts, respecting WhatsApp's 24-hour messaging window.
+- **Web dashboard:** the bot sends a signed, expiring link (HMAC, 24 h) to a personal Chart.js dashboard, with no accounts or passwords.
+- **Generalization measured:** on 115 held-out messages, category accuracy is 55% with rules and 90% with the hybrid rules + LLM pipeline.
+- **Roadmap:** a classic-ML baseline (scikit-learn) versus the LLM.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 

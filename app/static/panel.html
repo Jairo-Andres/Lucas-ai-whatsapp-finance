@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Mis finanzas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<style>
+  :root { --fondo:#f6f7f9; --tarjeta:#fff; --texto:#1d2330; --suave:#667085; --gasto:#d1495b; --ingreso:#2a9d8f; --borde:#e4e7ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#101418; --tarjeta:#1a1f26; --texto:#e8eaed; --suave:#9aa4b2; --borde:#2a313b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--texto); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--suave); margin: 0 0 20px; font-size: .9rem; }
+  .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom:16px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:12px; padding:16px; }
+  .kpi .valor { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .kpi .etiqueta { color: var(--suave); font-size: .8rem; }
+  .graficas { display:grid; grid-template-columns: 3fr 2fr; gap:12px; margin-bottom:16px; }
+  h2 { font-size: .95rem; margin: 0 0 12px; }
+  table { width:100%; border-collapse: collapse; font-size: .88rem; }
+  td { padding: 8px 4px; border-top: 1px solid var(--borde); }
+  td.monto { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gasto { color: var(--gasto); } .ingreso { color: var(--ingreso); }
+  .cat { color: var(--suave); font-size: .8rem; }
+  #error { display:none; text-align:center; padding: 64px 16px; color: var(--suave); }
+  @media (max-width: 680px) { .kpis, .graficas { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="error"></div>
+  <div id="contenido" hidden>
+    <h1>Mis finanzas</h1>
+    <p class="sub" id="sub"></p>
+    <section class="kpis">
+      <div class="tarjeta kpi"><div class="etiqueta">Ingresos del mes</div><div class="valor ingreso" id="k-ingresos"></div></div>
+      <div class="tarjeta kpi"><div class="etiqueta">Gastos del mes</div><div class="valor gasto" id="k-gastos"></div></div>
+      <div class="tarjeta kpi"><div class="etiqueta">Balance</div><div class="valor" id="k-balance"></div></div>
+    </section>
+    <section class="graficas">
+      <div class="tarjeta"><h2>Ingresos y gastos por mes</h2><canvas id="g-meses" height="220"></canvas></div>
+      <div class="tarjeta"><h2>Gastos del mes por categoría</h2><canvas id="g-categorias" height="220"></canvas></div>
+    </section>
+    <section class="tarjeta">
+      <h2>Últimos movimientos</h2>
+      <table><tbody id="ultimos"></tbody></table>
+    </section>
+  </div>
+</main>
+<script>
+const pesos = v => "$" + Math.round(v).toLocaleString("es-CO");
+const token = new URLSearchParams(location.search).get("t");
+// El token no debe quedar en el historial ni en capturas de pantalla.
+history.replaceState(null, "", location.pathname);
+
+function mostrarError(texto) {
+  const e = document.getElementById("error");
+  e.textContent = texto;
+  e.style.display = "block";
+}
+
+function celda(texto, clase) {
+  const td = document.createElement("td");
+  td.textContent = texto;
+  if (clase) td.className = clase;
+  return td;
+}
+
+async function cargar() {
+  if (!token) return mostrarError("Abre este panel desde el enlace que te envía el bot (escribe «panel»).");
+  const r = await fetch("/api/panel?t=" + encodeURIComponent(token));
+  if (!r.ok) return mostrarError("El enlace no es válido o ya venció. Escribe «panel» al bot para recibir uno nuevo.");
+  const d = await r.json();
+  document.getElementById("contenido").hidden = false;
+  document.getElementById("sub").textContent = `${d.total_movimientos} movimientos registrados · mes ${d.mes_actual}`;
+
+  const actual = d.por_mes.find(m => m.mes === d.mes_actual) || { gasto: 0, ingreso: 0 };
+  document.getElementById("k-ingresos").textContent = pesos(actual.ingreso);
+  document.getElementById("k-gastos").textContent = pesos(actual.gasto);
+  document.getElementById("k-balance").textContent = pesos(actual.ingreso - actual.gasto);
+
+  const css = getComputedStyle(document.documentElement);
+  const color = n => css.getPropertyValue(n).trim();
+  Chart.defaults.color = color("--suave");
+  Chart.defaults.borderColor = color("--borde");
+
+  new Chart(document.getElementById("g-meses"), {
+    type: "bar",
+    data: {
+      labels: d.por_mes.map(m => m.mes),
+      datasets: [
+        { label: "Ingresos", data: d.por_mes.map(m => m.ingreso), backgroundColor: color("--ingreso"), borderRadius: 4 },
+        { label: "Gastos", data: d.por_mes.map(m => m.gasto), backgroundColor: color("--gasto"), borderRadius: 4 },
+      ],
+    },
+    options: { plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${pesos(c.raw)}` } } },
+               scales: { y: { ticks: { callback: v => pesos(v) } } } },
+  });
+
+  const cats = Object.entries(d.categorias_mes);
+  const paleta = ["#d1495b", "#edae49", "#00798c", "#30638e", "#8e6c8a", "#66a182", "#e07a5f", "#9aa4b2", "#3d405b"];
+  new Chart(document.getElementById("g-categorias"), {
+    type: "doughnut",
+    data: { labels: cats.map(c => c[0]), datasets: [{ data: cats.map(c => c[1]), backgroundColor: paleta, borderWidth: 0 }] },
+    options: { plugins: { legend: { position: "bottom" },
+                          tooltip: { callbacks: { label: c => `${c.label}: ${pesos(c.raw)}` } } } },
+  });
+
+  const cuerpo = document.getElementById("ultimos");
+  for (const m of d.ultimos) {
+    const tr = document.createElement("tr");
+    const fecha = new Date(m.fecha).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+    tr.append(celda(fecha, "cat"));
+    const desc = celda(m.descripcion);
+    const cat = document.createElement("div");
+    cat.className = "cat";
+    cat.textContent = m.categoria;
+    desc.append(cat);
+    tr.append(desc);
+    tr.append(celda((m.tipo === "gasto" ? "−" : "+") + pesos(m.monto), "monto " + m.tipo));
+    cuerpo.append(tr);
+  }
+}
+cargar().catch(() => mostrarError("No se pudo cargar el panel. Intenta de nuevo."));
+</script>
+</body>
+</html>

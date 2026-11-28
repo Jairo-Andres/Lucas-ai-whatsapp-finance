@@ -23,6 +23,10 @@ class Settings:
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "openai/gpt-oss-120b"))
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
     embeddings: str = field(default_factory=lambda: _env("EMBEDDINGS", "hash"))
+    # Fase 5: tareas programadas (n8n) y panel web.
+    tareas_api_key: str = field(default_factory=lambda: _env("TAREAS_API_KEY"))
+    panel_secret: str = field(default_factory=lambda: _env("PANEL_SECRET"))
+    public_url: str = field(default_factory=lambda: _env("PUBLIC_URL", "http://localhost:8000"))
     phone_hash_salt: str = field(default_factory=lambda: _env("PHONE_HASH_SALT", "solo-para-desarrollo"))
 
 
