@@ -58,7 +58,15 @@ def _mes(fecha: datetime) -> str:
     return fecha.astimezone(COLOMBIA).strftime("%Y-%m")
 
 
-def datos(s: Session, usuario_id: int, ahora: datetime | None = None, meses: int = 6) -> dict:
+MAX_MOVIMIENTOS = 1000
+
+
+def _fecha_iso(fecha: datetime) -> str:
+    """ISO con zona horaria (SQLite devuelve fechas sin zona; se guardan en UTC)."""
+    return (fecha if fecha.tzinfo else fecha.replace(tzinfo=timezone.utc)).isoformat()
+
+
+def datos(s: Session, usuario_id: int, ahora: datetime | None = None, meses: int = 12) -> dict:
     ahora = ahora or datetime.now(timezone.utc)
     desde = (ahora.astimezone(COLOMBIA).replace(day=1) - timedelta(days=31 * (meses - 1))).replace(
         day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -79,10 +87,11 @@ def datos(s: Session, usuario_id: int, ahora: datetime | None = None, meses: int
         "mes_actual": mes_actual,
         "por_mes": [{"mes": k, **v} for k, v in sorted(por_mes.items())],
         "categorias_mes": dict(sorted(categorias.items(), key=lambda x: -x[1])),
-        "ultimos": [
-            {"fecha": m.fecha.isoformat(), "tipo": m.tipo, "monto": m.monto,
+        # El navegador filtra y agrega por periodo; se limita para no enviar historiales enormes.
+        "movimientos": [
+            {"fecha": _fecha_iso(m.fecha), "tipo": m.tipo, "monto": m.monto,
              "categoria": m.categoria, "descripcion": m.descripcion}
-            for m in movs[:15]
+            for m in movs[:MAX_MOVIMIENTOS]
         ],
         "total_movimientos": int(total or 0),
     }

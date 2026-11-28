@@ -114,6 +114,7 @@ def test_datos_del_panel(session_factory):
     assert d["categorias_mes"] == {"comida": 30_000}
     assert d["por_mes"][-1] == {"mes": "2026-11", "gasto": 30_000, "ingreso": 2_000_000}
     assert len(d["por_mes"]) == 2
+    assert [m["descripcion"] for m in d["movimientos"]][-1] == "x" and len(d["movimientos"]) == 3
 
 
 # ── Endpoints ───────────────────────────────────────────────────────────────
