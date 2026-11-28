@@ -102,3 +102,16 @@ def test_ignora_eventos_que_no_son_texto(cliente):
     data = {"entry": [{"changes": [{"value": {"statuses": [{"id": "s1", "status": "read"}]}}]}]}
     assert post(cliente, data).status_code == 200
     assert cliente.enviados == []
+
+
+def test_acepta_remitente_con_id_de_usuario():
+    """Formato nuevo de Meta: sin `from`, solo el ID de usuario por empresa (BSUID)."""
+    from app.whatsapp import mensajes_de_texto
+
+    payload = {"entry": [{"changes": [{"value": {
+        "contacts": [{"profile": {"name": "X"}, "user_id": "CO.abc123"}],
+        "messages": [{"from_user_id": "CO.abc123", "id": "wamid.1", "type": "text",
+                      "text": {"body": "hola"}, "timestamp": "1"}],
+    }}]}]}
+    [m] = mensajes_de_texto(payload)
+    assert m.remitente == "CO.abc123" and m.texto == "hola"

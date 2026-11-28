@@ -23,7 +23,7 @@ def firma_valida(cuerpo: bytes, cabecera: str | None, secreto: str) -> bool:
 @dataclass(frozen=True)
 class MensajeEntrante:
     id: str
-    remitente: str  # número en formato internacional, sin '+'
+    remitente: str  # número sin '+' o, si Meta lo oculta, el ID de usuario (BSUID)
     texto: str
 
 
@@ -37,8 +37,9 @@ def mensajes_de_texto(payload: dict) -> list[MensajeEntrante]:
             for msg in valor.get("messages", []):
                 if msg.get("type") != "text":
                     continue
-                # Según la versión del webhook, el número viene en `from` o solo en `contacts`.
-                remitente = msg.get("from") or contactos[0].get("wa_id")
+                # Meta puede ocultar el número y enviar solo el ID de usuario por empresa (BSUID).
+                remitente = (msg.get("from") or contactos[0].get("wa_id")
+                             or msg.get("from_user_id") or contactos[0].get("user_id"))
                 if not remitente:
                     log.warning("Mensaje sin número de remitente; claves: %s / contacto: %s",
                                 sorted(msg), sorted(contactos[0]))
@@ -60,7 +61,8 @@ def enviar_texto(destino: str, texto: str) -> None:
         headers={"Authorization": f"Bearer {settings.whatsapp_token}"},
         json={
             "messaging_product": "whatsapp",
-            "to": destino,
+            # Número → `to`; ID de usuario (BSUID) → `recipient`.
+            ("to" if destino.isdigit() else "recipient"): destino,
             "type": "text",
             "text": {"body": texto},
         },
