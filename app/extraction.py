@@ -75,10 +75,17 @@ _PALABRAS_CATEGORIA: dict[Categoria, tuple[str, ...]] = {
 }
 
 
+def _patron_palabra(palabra: str) -> str:
+    fin = r"\b" if len(palabra) <= 4 else ""
+    return rf"\b{re.escape(palabra)}{fin}"
+
+
 def clasificar(descripcion: str) -> Categoria:
     texto = _sin_tildes(descripcion)
     for categoria, palabras in _PALABRAS_CATEGORIA.items():
-        if any(p in texto for p in palabras):
+        # Las palabras clave deben iniciar una palabra ("droguer" -> "droguería") y
+        # las cortas deben ser la palabra completa ("gas" no coincide con "gasté").
+        if any(re.search(_patron_palabra(p), texto) for p in palabras):
             return categoria
     return Categoria.otros
 

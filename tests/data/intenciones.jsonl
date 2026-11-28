@@ -1,0 +1,23 @@
+{"mensaje": "almuerzo 18 mil", "intencion": "registrar"}
+{"mensaje": "pagué 45 lucas de taxi", "intencion": "registrar"}
+{"mensaje": "me pagaron la quincena 1,2 millones", "intencion": "registrar"}
+{"mensaje": "#gasto 45000 almuerzo", "intencion": "registrar"}
+{"mensaje": "arriendo 1,2 millones", "intencion": "registrar"}
+{"mensaje": "netflix 26.900", "intencion": "registrar"}
+{"mensaje": "¿cuánto gasté en comida este mes?", "intencion": "consultar"}
+{"mensaje": "cuanto llevo gastado esta semana", "intencion": "consultar"}
+{"mensaje": "¿Cuánto he gastado hoy?", "intencion": "consultar"}
+{"mensaje": "cuánto gané este mes", "intencion": "consultar"}
+{"mensaje": "en qué se me fue la plata?", "intencion": "consultar"}
+{"mensaje": "¿cuánto gasté en transporte?", "intencion": "consultar"}
+{"mensaje": "resumen", "intencion": "resumen"}
+{"mensaje": "Saldo", "intencion": "resumen"}
+{"mensaje": "balance", "intencion": "resumen"}
+{"mensaje": "deshacer", "intencion": "deshacer"}
+{"mensaje": "borra el último", "intencion": "deshacer"}
+{"mensaje": "me equivoqué, elimina el último", "intencion": "deshacer"}
+{"mensaje": "hola", "intencion": "ayuda"}
+{"mensaje": "Ayuda!", "intencion": "ayuda"}
+{"mensaje": "buenos días", "intencion": "ayuda"}
+{"mensaje": "el perro se comió mi tarea", "intencion": "no_entendi"}
+{"mensaje": "jajaja", "intencion": "no_entendi"}

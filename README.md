@@ -13,19 +13,22 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
                                    │ 1. verifica la firma HMAC de Meta
                                    │ 2. responde 200 y procesa en segundo plano
                                    ▼
-                          extracción híbrida
-                 reglas (montos COP) ◄─► LLM gratuito (JSON + Pydantic)
-                                   │ el monto del LLM debe coincidir con el texto
-                                   ▼
-                        Postgres (Supabase) ──► respuesta por WhatsApp
+                     agente LangGraph: clasificar intención
+              ┌──────────┬──────────┬─────────┬──────────┬───────┐
+          registrar  consultar  resumen  deshacer   ayuda  no_entendí
+              │ extracción híbrida: reglas (montos COP) ◄─► LLM gratuito (JSON + Pydantic)
+              ▼
+     Postgres (Supabase) ──► respuesta por WhatsApp
 ```
+
+- **Agente con LangGraph:** un grafo de estados decide qué hacer con cada mensaje. Las reglas resuelven los casos claros y el LLM solo se consulta cuando no deciden, lo que ahorra llamadas y latencia.
 
 - **Montos colombianos:** `45.000`, `45k`, `45 lucas`, `1,5 millones`, `2 palos`, `1 millón 200 mil`.
 - **LLM con salvaguardas:** salida JSON validada con Pydantic. Si el modelo inventa un monto, falla o no responde, se usan las reglas.
 - **Proveedor configurable:** cualquier API compatible con OpenAI (Groq por defecto). Sin clave, funciona solo con reglas.
 - **Idempotencia:** el id del mensaje es único en la base de datos, así que un reintento de Meta no duplica el registro.
 - **Privacidad:** el teléfono se guarda como hash con sal, nunca en claro.
-- **Calidad medida:** un dataset de mensajes reales en español con umbrales mínimos de precisión (monto, tipo y categoría) que se revisan en CI.
+- **Calidad medida:** datasets de mensajes en español colombiano (transacciones e intenciones) con umbrales mínimos de precisión. `python -m evals.run` compara reglas, el modo híbrido y el LLM solo. El workflow `evals.yml` lo corre en CI y publica la tabla en el resumen de cada ejecución.
 
 ## Uso
 
@@ -33,6 +36,8 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
 |---|---|
 | `almuerzo 18 mil` | 💸 Gasto registrado: $18.000 · comida · almuerzo 18 mil |
 | `me pagaron la quincena 1,2 millones` | 💰 Ingreso registrado: $1.200.000 · salario · … |
+| `¿cuánto gasté en comida esta semana?` | 🔎 Gastaste $50.000 en comida esta semana (2 movimientos). |
+| `deshacer` | 🗑️ Borra el último movimiento |
 | `resumen` | Ingresos, gastos, balance y gasto por categoría del mes |
 | `ayuda` | Ejemplos de uso |
 
@@ -66,7 +71,7 @@ Si algo falla: `/health` debe responder `ok`; revisa los logs de Render (los err
 
 ## Hoja de ruta
 - [x] **Fase 1:** webhook, extracción híbrida, base de datos, tests y CI
-- [ ] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
+- [x] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
 - [ ] **Fase 3:** RAG con pgvector (transacciones y documentos financieros públicos)
 - [ ] **Fase 4:** servidor MCP propio
 - [ ] **Fase 5:** flujos de n8n (resumen semanal, alertas) y dashboard web
@@ -81,10 +86,11 @@ Inspirado en la idea de los bots de gastos por chat, como [WhatsApp-Expense-Inco
 Log expenses and income by texting a WhatsApp number in plain Colombian Spanish (*"pagué 45 lucas de taxi"*). The bot parses local money formats, categorizes the entry, and replies with a monthly summary.
 
 - **FastAPI** webhook for the official **WhatsApp Cloud API**, with HMAC signature verification and background processing.
+- **LangGraph agent** that routes each message (log, query, summary, undo, help). Rules handle clear cases; the LLM is called only when they can't decide.
 - **Hybrid extraction:** rule-based parser for Colombian amounts plus a free LLM (any OpenAI-compatible API) whose JSON is validated with Pydantic. LLM amounts that don't match the text are rejected.
 - **Idempotent** storage in Postgres (Supabase). Phone numbers are stored as salted hashes.
-- **Measured quality:** a dataset of real-style messages with minimum accuracy thresholds enforced in CI.
-- **Roadmap:** LangGraph agent, RAG with pgvector, a custom MCP server, n8n workflows, and a classic-ML baseline.
+- **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
+- **Roadmap:** RAG with pgvector, a custom MCP server, n8n workflows, and a classic-ML baseline.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 

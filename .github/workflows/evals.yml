@@ -1,0 +1,28 @@
+name: Evaluación del LLM
+
+# Corre con el LLM real solo si existe el secreto LLM_API_KEY; si no, evalúa las reglas.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * 1"  # lunes 7:00 a. m. hora de Colombia
+  push:
+    paths: ["app/**", "evals/**", "tests/data/**"]
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Evaluar reglas y LLM
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          DATABASE_URL: "sqlite://"
+        run: python -m evals.run
+      - run: cat evals/resultados.md >> "$GITHUB_STEP_SUMMARY"
+        if: ${{ !cancelled() }}

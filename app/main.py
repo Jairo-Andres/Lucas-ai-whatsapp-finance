@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 
-from app import bot, db, whatsapp
+from app import agent, db, whatsapp
 from app.config import settings
 from app.llm import crear_llm
 
@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Finanzas por WhatsApp con IA", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Finanzas por WhatsApp con IA", version="0.2.0", lifespan=lifespan)
 
 
 @app.get("/health")
@@ -45,7 +45,7 @@ def verificar_webhook(
 def _procesar(app_state, mensaje: whatsapp.MensajeEntrante) -> None:
     with app_state.session_factory() as s:
         try:
-            respuesta = bot.responder(s, mensaje.remitente, mensaje.id, mensaje.texto, app_state.llm)
+            respuesta = agent.responder(s, mensaje.remitente, mensaje.id, mensaje.texto, app_state.llm)
         except Exception:
             log.exception("Error procesando mensaje %s", mensaje.id)
             respuesta = "Tuve un problema registrando eso 😓 Inténtalo de nuevo en un momento."

@@ -41,6 +41,13 @@ class Movimiento(Base):
     )
 
 
+class MensajeProcesado(Base):
+    """Todo mensaje entrante se anota aquí: Meta reintenta y no queremos repetir acciones."""
+    __tablename__ = "mensajes_procesados"
+    mensaje_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    recibido: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 def _crear_engine(url: str):
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
     return create_engine(url, **kwargs)
@@ -66,6 +73,17 @@ def obtener_o_crear_usuario(s: Session, telefono: str) -> Usuario:
         s.add(usuario)
         s.flush()
     return usuario
+
+
+def marcar_procesado(s: Session, mensaje_id: str) -> bool:
+    """True si es la primera vez que se ve el mensaje; False si es un reintento."""
+    s.add(MensajeProcesado(mensaje_id=mensaje_id))
+    try:
+        s.commit()
+        return True
+    except IntegrityError:
+        s.rollback()
+        return False
 
 
 def ya_procesado(s: Session, mensaje_id: str) -> bool:
@@ -97,3 +115,27 @@ def resumen_mes(s: Session, usuario: Usuario, ahora: datetime | None = None) -> 
     gastos = {cat: int(total) for tipo, cat, total in filas if tipo == "gasto"}
     ingresos = sum(int(total) for tipo, _, total in filas if tipo == "ingreso")
     return {"ingresos": ingresos, "gastos": sum(gastos.values()), "por_categoria": gastos}
+
+
+def borrar_ultimo(s: Session, usuario: Usuario) -> Movimiento | None:
+    ultimo = s.scalar(
+        select(Movimiento).where(Movimiento.usuario_id == usuario.id)
+        .order_by(Movimiento.fecha.desc(), Movimiento.id.desc()).limit(1)
+    )
+    if ultimo is not None:
+        s.delete(ultimo)
+        s.commit()
+    return ultimo
+
+
+def total_en_periodo(
+    s: Session, usuario: Usuario, desde: datetime, tipo: str = "gasto", categoria: str | None = None
+) -> tuple[int, int]:
+    """Devuelve (total, número de movimientos) desde una fecha, opcionalmente por categoría."""
+    consulta = select(func.coalesce(func.sum(Movimiento.monto), 0), func.count(Movimiento.id)).where(
+        Movimiento.usuario_id == usuario.id, Movimiento.tipo == tipo, Movimiento.fecha >= desde
+    )
+    if categoria:
+        consulta = consulta.where(Movimiento.categoria == categoria)
+    total, n = s.execute(consulta).one()
+    return int(total), int(n)

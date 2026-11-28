@@ -86,9 +86,9 @@ def test_resumen_separa_usuarios(cliente):
     assert "Entretenimiento" not in texto
 
 
-def test_mensaje_sin_monto_pide_aclaracion(cliente):
-    post(cliente, payload("hola qué tal", "x1"))
-    assert "No encontré un monto" in cliente.enviados[-1][1]
+def test_mensaje_sin_intencion_clara(cliente):
+    post(cliente, payload("el perro se comió mi tarea", "x1"))
+    assert "No te entendí" in cliente.enviados[-1][1]
 
 
 def test_telefono_no_se_guarda_en_claro(cliente, session_factory):
