@@ -1,10 +1,11 @@
 """Modelo de datos. SQLite en local y en tests; Postgres (Supabase) en producción."""
 
 import hashlib
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    BigInteger, DateTime, ForeignKey, String, create_engine, func, select,
+    BigInteger, DateTime, ForeignKey, String, create_engine, event, func, select,
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -49,8 +50,20 @@ class MensajeProcesado(Base):
 
 
 def _crear_engine(url: str):
-    kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
-    return create_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", settings.db_schema):
+        raise ValueError(f"DB_SCHEMA inválido: {settings.db_schema!r}")
+    eng = create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2)
+
+    @event.listens_for(eng, "connect")
+    def _search_path(dbapi_conn, _):
+        # Las tablas viven en el schema de la app y pgvector en "extensions" (Supabase).
+        with dbapi_conn.cursor() as cur:
+            cur.execute(f"set search_path to {settings.db_schema}, extensions, public")
+        dbapi_conn.commit()
+
+    return eng
 
 
 engine = _crear_engine(settings.database_url)

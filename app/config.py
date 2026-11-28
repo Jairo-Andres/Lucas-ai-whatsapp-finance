@@ -9,6 +9,7 @@ def _env(nombre: str, defecto: str = "") -> str:
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default_factory=lambda: _env("DATABASE_URL", "sqlite:///./finanzas.db"))
+    db_schema: str = field(default_factory=lambda: _env("DB_SCHEMA", "finanzas"))
     whatsapp_token: str = field(default_factory=lambda: _env("WHATSAPP_TOKEN"))
     whatsapp_phone_number_id: str = field(default_factory=lambda: _env("WHATSAPP_PHONE_NUMBER_ID"))
     whatsapp_app_secret: str = field(default_factory=lambda: _env("WHATSAPP_APP_SECRET"))
