@@ -19,7 +19,8 @@ COLECCION_DOCS = "docs"
 # `python -m evals.run`: con fastembed, las preguntas del dominio puntúan >= 0,35 y las
 # ajenas <= 0,23. Los embeddings "hash" no separan bien ambos grupos (solo son para tests).
 # Gemini: valor provisional hasta medirlo con su clave (python -m evals.run).
-UMBRAL = {"fastembed": 0.30, "gemini": 0.55, "hash": 0.30}
+# Gemini (medido en preguntas_rag.jsonl): fuera de dominio máx. 0.59, dentro mín. 0.63.
+UMBRAL = {"fastembed": 0.30, "gemini": 0.61, "hash": 0.30}
 
 
 @dataclass(frozen=True)
