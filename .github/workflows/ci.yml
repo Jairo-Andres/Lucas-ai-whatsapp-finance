@@ -19,4 +19,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t finanzas-whatsapp-ia .
+      - run: docker build -t lucas-ai-whatsapp-finance .

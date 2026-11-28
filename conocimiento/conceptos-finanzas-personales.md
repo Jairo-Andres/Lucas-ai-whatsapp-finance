@@ -1,6 +1,6 @@
 ---
 fuente: Conceptos básicos de finanzas personales (contenido propio, no es asesoría financiera)
-url: https://github.com/Jairo-Andres/finanzas-whatsapp-ia/blob/main/conocimiento/conceptos-finanzas-personales.md
+url: https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance/blob/main/conocimiento/conceptos-finanzas-personales.md
 ---
 
 ## Qué es un presupuesto personal

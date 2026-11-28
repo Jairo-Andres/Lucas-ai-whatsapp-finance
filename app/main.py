@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Finanzas por WhatsApp con IA", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Lucas AI · WhatsApp Finance", version="0.3.0", lifespan=lifespan)
 
 
 @app.get("/health")

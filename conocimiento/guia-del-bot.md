@@ -1,6 +1,6 @@
 ---
 fuente: Guía del bot
-url: https://github.com/Jairo-Andres/finanzas-whatsapp-ia#uso
+url: https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance#uso
 ---
 
 ## Cómo registrar un gasto o un ingreso

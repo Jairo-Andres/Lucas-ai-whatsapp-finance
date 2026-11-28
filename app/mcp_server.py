@@ -37,7 +37,7 @@ def crear_servidor(session_factory=None, telefono: str | None = None,
     embedder = embedder or crear_embedder()
 
     servidor = MCPServer(
-        name="finanzas-whatsapp-ia",
+        name="lucas-ai-whatsapp-finance",
         version="0.4.0",
         instructions=(
             "Herramientas sobre las finanzas personales del usuario (pesos colombianos). "

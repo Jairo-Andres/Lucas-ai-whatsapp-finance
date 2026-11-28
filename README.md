@@ -1,6 +1,6 @@
-# Finanzas por WhatsApp con IA
+# Lucas AI · WhatsApp Finance
 
-[![CI](https://github.com/Jairo-Andres/finanzas-whatsapp-ia/actions/workflows/ci.yml/badge.svg)](https://github.com/Jairo-Andres/finanzas-whatsapp-ia/actions/workflows/ci.yml)
+[![CI](https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance/actions/workflows/ci.yml/badge.svg)](https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance/actions/workflows/ci.yml)
 
 **ES** · [EN](#english)
 
@@ -75,7 +75,7 @@ python -m evals.run          # métricas de extracción, intención y RAG
 uvicorn app.main:app --reload --env-file .env
 ```
 
-O con Docker: `docker build -t finanzas-whatsapp-ia . && docker run -p 8000:8000 --env-file .env finanzas-whatsapp-ia`.
+O con Docker: `docker build -t lucas-ai-whatsapp-finance . && docker run -p 8000:8000 --env-file .env lucas-ai-whatsapp-finance`.
 
 ### Conectar WhatsApp (número de prueba gratis de Meta)
 1. En [Meta for Developers](https://developers.facebook.com/), crea una app de tipo *Business* y agrega el producto **WhatsApp**.
@@ -104,9 +104,9 @@ Configuración en Claude Desktop (`claude_desktop_config.json`):
 {
   "mcpServers": {
     "finanzas": {
-      "command": "C:/ruta/finanzas-whatsapp-ia/.venv/Scripts/python.exe",
+      "command": "C:/ruta/Lucas-ai-whatsapp-finance/.venv/Scripts/python.exe",
       "args": ["-m", "app.mcp_server"],
-      "cwd": "C:/ruta/finanzas-whatsapp-ia",
+      "cwd": "C:/ruta/Lucas-ai-whatsapp-finance",
       "env": { "MCP_TELEFONO": "57XXXXXXXXXX", "DATABASE_URL": "postgresql+psycopg://...", "EMBEDDINGS": "fastembed" }
     }
   }
