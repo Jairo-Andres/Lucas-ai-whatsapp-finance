@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Mis finanzas</title>
+<title>Mis finanzas · Lucas AI</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <style>
   :root {
-    --fondo:#f5f6f8; --tarjeta:#fff; --texto:#1b2029; --suave:#667085; --borde:#e4e7ec; --hover:#f0f2f5;
-    --gasto:#d1495b; --ingreso:#2a9d8f; --acento:#30638e;
+    --fondo:#f3f1ec; --tarjeta:#fff; --texto:#16201d; --suave:#5d6b66; --borde:#e2ddd3; --hover:#f0ede6;
+    --gasto:#d1495b; --ingreso:#1f8a70; --acento:#1f8a70; --verde-osc:#0f3d33; --oro:#f4b942;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --fondo:#0f1317; --tarjeta:#181d24; --texto:#e8eaed; --suave:#98a2b3; --borde:#272e38; --hover:#1f252e; --acento:#6ea8d9; }
+    :root { --fondo:#0b1210; --tarjeta:#121c19; --texto:#e7ece9; --suave:#93a39d; --borde:#24302c; --hover:#18241f; --acento:#2fb38f; --ingreso:#2fb38f; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--texto); }
@@ -26,12 +26,12 @@
   .segmentos button[aria-pressed="true"] { background:var(--acento); color:#fff; }
   .segmentos button:focus-visible, select:focus-visible, input:focus-visible, .boton:focus-visible { outline:2px solid var(--acento); outline-offset:2px; }
   .kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:12px; }
-  .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:16px 18px; }
+  .tarjeta { min-width:0; background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:16px 18px; }
   .kpi .etiqueta { color: var(--suave); font-size: .8rem; }
   .kpi .valor { font-size: 1.45rem; font-weight: 680; font-variant-numeric: tabular-nums; margin-top: 2px; letter-spacing: -.01em; }
   .kpi .delta { font-size: .78rem; margin-top: 2px; color: var(--suave); font-variant-numeric: tabular-nums; }
   .sube { color: var(--gasto); } .baja { color: var(--ingreso); }
-  .graficas { display:grid; grid-template-columns: 3fr 2fr; gap:12px; margin-bottom:12px; }
+  .graficas { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap:12px; margin-bottom:12px; }
   h2 { font-size: .95rem; margin: 0 0 2px; }
   .nota { color: var(--suave); font-size: .8rem; margin: 0 0 12px; }
   .lienzo { position: relative; height: 260px; }
@@ -55,8 +55,17 @@
   .chip { display:inline-block; font-size:.74rem; color:var(--suave); border:1px solid var(--borde); border-radius:999px; padding:1px 8px; }
   .pie { display:flex; justify-content:space-between; color:var(--suave); font-size:.82rem; margin-top:10px; }
   .vacio { color: var(--suave); text-align:center; padding: 28px 0; font-size: .9rem; }
+  .marca { display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; color:#fff; font-weight:800; font-size:18px; flex:none;
+          background:linear-gradient(135deg, #1f8a70, var(--verde-osc)); box-shadow:0 8px 18px -8px #1f8a70; text-decoration:none; }
+  .franja { display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;
+            padding:10px 14px; border-radius:12px; font-size:.86rem; color:#fff; background:linear-gradient(135deg, var(--verde-osc), #14574a); }
+  .franja a { color:#3b2406; background:var(--oro); font-weight:600; text-decoration:none; padding:6px 12px; border-radius:8px; white-space:nowrap; }
+  .franja a:hover { filter:brightness(1.05); }
+  body.es-demo .franja { display:flex; }
+  #error a { color:var(--acento); font-weight:600; }
   #error { display:none; text-align:center; padding: 72px 16px; color: var(--suave); }
-  @media (max-width: 820px) { .kpis { grid-template-columns: 1fr 1fr; } .graficas { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { .kpis { grid-template-columns: 1fr 1fr; } .graficas { grid-template-columns: minmax(0,1fr); } }
   @media (max-width: 480px) { .col-fecha { display:none; } }
 </style>
 </head>
@@ -64,10 +73,11 @@
 <main>
   <div id="error" role="alert"></div>
   <div id="contenido" hidden>
+    <div class="franja"><span>🧪 <b>Datos de ejemplo</b> · se borran al cerrar la sesión de la demo</span><a href="/demo" id="volver">← Volver al chat</a></div>
     <header>
-      <div>
-        <h1>Mis finanzas</h1>
-        <p class="sub" id="sub"></p>
+      <div class="marca">
+        <div class="logo" aria-hidden="true">L</div>
+        <div><h1>Mis finanzas</h1><p class="sub" id="sub"></p></div>
       </div>
       <div class="segmentos" role="group" aria-label="Periodo">
         <button type="button" data-periodo="mes">Este mes</button>
@@ -119,13 +129,16 @@
 </main>
 <script>
 const COLORES = { comida:"#d1495b", transporte:"#edae49", hogar:"#00798c", salud:"#66a182", entretenimiento:"#8e6c8a",
-                  educacion:"#30638e", compras:"#e07a5f", salario:"#2a9d8f", otros:"#98a2b3" };
+                  educacion:"#30638e", compras:"#e07a5f", salario:"#1f8a70", otros:"#98a2b3" };
 const NOMBRES = { educacion: "educación" };
 const fmt = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const pesos = v => fmt.format(Math.round(v)).replace(/\s/g, "");
 const nombre = c => { const n = NOMBRES[c] || c; return n.charAt(0).toUpperCase() + n.slice(1); };
 const params = new URLSearchParams(location.search);
 const token = params.get("t"), demo = params.get("demo");
+if (demo) document.body.classList.add("es-demo");
+// El panel de la demo se abre en otra pestaña: cerrarla devuelve al chat con la conversación intacta.
+document.getElementById("volver").addEventListener("click", e => { if (history.length <= 1) { e.preventDefault(); window.close(); setTimeout(() => location.href = "/demo", 300); } });
 history.replaceState(null, "", location.pathname);  // el token no queda en el historial
 
 let todos = [], periodo = "mes", grafica = null;
@@ -346,7 +359,7 @@ async function cargar() {
   if (!token && !demo) return mostrarError("Abre este panel desde el enlace que te envía el bot (escribe «panel»).");
   const r = await fetch(demo ? "/api/demo/panel?sesion=" + encodeURIComponent(demo)
                              : "/api/panel?t=" + encodeURIComponent(token));
-  if (!r.ok) return mostrarError(demo ? "La sesión de la demo caducó. Vuelve a /demo y escribe «panel»."
+  if (!r.ok) return mostrarError(demo ? "La sesión de la demo caducó. Vuelve a la demo y escribe «panel»."
                                      : "El enlace no es válido o ya venció. Escribe «panel» al bot para recibir uno nuevo.");
   const d = await r.json();
   todos = d.movimientos.map(m => ({ ...m, local: local(m.fecha) }));
