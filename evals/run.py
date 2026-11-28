@@ -18,6 +18,7 @@ from app.extraction import PROMPT_SISTEMA, Transaccion, extraer
 from app.llm import crear_llm
 
 DATOS = Path(__file__).resolve().parent.parent / "tests" / "data"
+HOLDOUT = "mensajes_holdout.jsonl"
 UMBRALES = {"monto": 1.0, "tipo": 0.95, "categoria": 0.85, "intencion": 0.90}
 # Recuperación del RAG (solo se exige al modelo de producción, fastembed).
 UMBRALES_RAG = {"hit@3": 0.80, "rechazo_fuera_de_dominio": 1.0}
@@ -47,7 +48,7 @@ class _LLMPuro:
             return Intencion.no_entendi
 
 
-def evaluar(llm, puro: bool = False) -> dict:
+def evaluar(llm, puro: bool = False, dataset: str = "mensajes.jsonl") -> dict:
     if puro:
         modelo = _LLMPuro(llm)
         extraer_fn, intencion_fn = modelo.extraer, modelo.intencion
@@ -55,7 +56,9 @@ def evaluar(llm, puro: bool = False) -> dict:
         extraer_fn = lambda m: extraer(m, llm)  # noqa: E731
         intencion_fn = lambda m: clasificar_intencion(m, llm)[0]  # noqa: E731
 
-    transacciones, intenciones = _cargar("mensajes.jsonl"), _cargar("intenciones.jsonl")
+    transacciones = _cargar(dataset)
+    # El holdout mide solo extracción; las intenciones se evalúan una vez, en el set de desarrollo.
+    intenciones = _cargar("intenciones.jsonl") if dataset == "mensajes.jsonl" else []
     aciertos = {"monto": 0, "tipo": 0, "categoria": 0, "intencion": 0}
     fallos: list[str] = []
     usos_llm = 0
@@ -79,9 +82,9 @@ def evaluar(llm, puro: bool = False) -> dict:
         else:
             fallos.append(f"intencion · `{caso['mensaje']}` → {intencion.value} (esperado {caso['intencion']})")
 
-    n = {"monto": len(transacciones), "tipo": len(transacciones), "categoria": len(transacciones), "intencion": len(intenciones)}
+    n = {"monto": len(transacciones), "tipo": len(transacciones), "categoria": len(transacciones), "intencion": len(intenciones) or 1}
     return {
-        "precision": {k: aciertos[k] / n[k] for k in aciertos},
+        "precision": {k: aciertos[k] / n[k] for k in aciertos if k != "intencion" or intenciones},
         "fallos": fallos,
         "usos_llm": usos_llm,
         "segundos": time.perf_counter() - inicio,
@@ -138,10 +141,12 @@ def informe_rag(resultados: dict[str, dict]) -> str:
     return "\n".join(lineas) + "\n"
 
 
-def informe(resultados: dict[str, dict]) -> str:
-    lineas = ["# Resultados de evaluación", "", "| Métrica | Umbral | " + " | ".join(resultados) + " |",
+def informe(resultados: dict[str, dict], titulo: str = "# Resultados de evaluación") -> str:
+    lineas = [titulo, "", "| Métrica | Umbral | " + " | ".join(resultados) + " |",
               "|---|---|" + "---|" * len(resultados)]
     for m, u in UMBRALES.items():
+        if not all(m in r["precision"] for r in resultados.values()):
+            continue
         celdas = " | ".join(f"{r['precision'][m]:.0%}" for r in resultados.values())
         lineas.append(f"| {m} | {u:.0%} | {celdas} |")
     for nombre, r in resultados.items():
@@ -167,7 +172,13 @@ def main() -> int:
     if settings.gemini_api_key:
         from app.embeddings import GeminiEmbedder
         rag_resultados["gemini"] = evaluar_rag(GeminiEmbedder(settings.gemini_api_key))
-    texto = informe(resultados) + informe_rag(rag_resultados)
+    # Holdout: mensajes que no se usaron para escribir las reglas (mide generalización).
+    holdout = {"reglas": evaluar(None, dataset=HOLDOUT)}
+    if llm is not None:
+        holdout["híbrido (reglas + LLM)"] = evaluar(llm, dataset=HOLDOUT)
+        holdout["solo LLM"] = evaluar(llm, puro=True, dataset=HOLDOUT)
+    texto = (informe(resultados) + "\n" + informe(holdout, "# Holdout (mensajes no vistos al escribir las reglas)")
+             + informe_rag(rag_resultados))
     (Path(__file__).parent / "resultados.md").write_text(texto, encoding="utf-8")
     print(texto)
     # El gate aplica a lo que va a producción (reglas e híbrido); "solo LLM" es informativo.

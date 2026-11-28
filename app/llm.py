@@ -3,6 +3,8 @@
 Cambiar de proveedor = cambiar LLM_BASE_URL, LLM_MODEL y LLM_API_KEY.
 """
 
+import time
+
 import httpx
 
 from app.config import settings
@@ -17,19 +19,22 @@ class ClienteLLM:
         )
         self._modelo = modelo
 
-    def completar_json(self, sistema: str, usuario: str) -> str:
-        respuesta = self._http.post(
-            "/chat/completions",
-            json={
-                "model": self._modelo,
-                "temperature": 0,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": sistema},
-                    {"role": "user", "content": usuario},
-                ],
-            },
-        )
+    def completar_json(self, sistema: str, usuario: str, reintentos: int = 3) -> str:
+        cuerpo = {
+            "model": self._modelo,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": sistema},
+                {"role": "user", "content": usuario},
+            ],
+        }
+        for intento in range(reintentos + 1):
+            respuesta = self._http.post("/chat/completions", json=cuerpo)
+            # 429 = límite de la capa gratuita: se espera lo que indique el proveedor y se reintenta.
+            if respuesta.status_code != 429 or intento == reintentos:
+                break
+            time.sleep(min(float(respuesta.headers.get("retry-after", 2 ** intento)), 30))
         respuesta.raise_for_status()
         return respuesta.json()["choices"][0]["message"]["content"]
 

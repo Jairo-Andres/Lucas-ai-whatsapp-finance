@@ -1,0 +1,115 @@
+{"mensaje": "almorcé corrientazo 14 mil", "tipo": "gasto", "monto": 14000, "categoria": "comida"}
+{"mensaje": "hamburguesa con papas 28.000", "tipo": "gasto", "monto": 28000, "categoria": "comida"}
+{"mensaje": "pizza para la casa 45k", "tipo": "gasto", "monto": 45000, "categoria": "comida"}
+{"mensaje": "onces en juan valdez 17.500", "tipo": "gasto", "monto": 17500, "categoria": "comida"}
+{"mensaje": "mercado en éxito 230 mil", "tipo": "gasto", "monto": 230000, "categoria": "comida"}
+{"mensaje": "compras en ara 64.300", "tipo": "gasto", "monto": 64300, "categoria": "comida"}
+{"mensaje": "frutas y verduras en la plaza 35 mil", "tipo": "gasto", "monto": 35000, "categoria": "comida"}
+{"mensaje": "pan y leche 7.800", "tipo": "gasto", "monto": 7800, "categoria": "comida"}
+{"mensaje": "cena de aniversario 180 mil", "tipo": "gasto", "monto": 180000, "categoria": "comida"}
+{"mensaje": "almuerzo ejecutivo 16k", "tipo": "gasto", "monto": 16000, "categoria": "comida"}
+{"mensaje": "domicilio de ifood 41 mil", "tipo": "gasto", "monto": 41000, "categoria": "comida"}
+{"mensaje": "arepas en la esquina 6 mil", "tipo": "gasto", "monto": 6000, "categoria": "comida"}
+{"mensaje": "gasté 25mil pesos en almuerzo", "tipo": "gasto", "monto": 25000, "categoria": "comida"}
+{"mensaje": "café 4.500", "tipo": "gasto", "monto": 4500, "categoria": "comida"}
+{"mensaje": "sushi con amigos 95 lucas", "tipo": "gasto", "monto": 95000, "categoria": "comida"}
+{"mensaje": "mercado del mes en olímpica 410 mil", "tipo": "gasto", "monto": 410000, "categoria": "comida"}
+{"mensaje": "helado 9.000", "tipo": "gasto", "monto": 9000, "categoria": "comida"}
+{"mensaje": "comida rápida 22 mil", "tipo": "gasto", "monto": 22000, "categoria": "comida"}
+{"mensaje": "taxi al aeropuerto 55 mil", "tipo": "gasto", "monto": 55000, "categoria": "transporte"}
+{"mensaje": "didi a la oficina 14.200", "tipo": "gasto", "monto": 14200, "categoria": "transporte"}
+{"mensaje": "bus intermunicipal a tunja 38 mil", "tipo": "gasto", "monto": 38000, "categoria": "transporte"}
+{"mensaje": "tanqueé la moto 25 mil", "tipo": "gasto", "monto": 25000, "categoria": "transporte"}
+{"mensaje": "cambio de aceite del carro 140 mil", "tipo": "gasto", "monto": 140000, "categoria": "transporte"}
+{"mensaje": "soat de la moto 480.000", "tipo": "gasto", "monto": 480000, "categoria": "transporte"}
+{"mensaje": "tiquete de avión a cali 320 mil", "tipo": "gasto", "monto": 320000, "categoria": "transporte"}
+{"mensaje": "pasajes de la semana 32 mil", "tipo": "gasto", "monto": 32000, "categoria": "transporte"}
+{"mensaje": "lavada del carro 30k", "tipo": "gasto", "monto": 30000, "categoria": "transporte"}
+{"mensaje": "metro de medellín 3.550", "tipo": "gasto", "monto": 3550, "categoria": "transporte"}
+{"mensaje": "parqueadero del centro comercial 8 mil", "tipo": "gasto", "monto": 8000, "categoria": "transporte"}
+{"mensaje": "indrive 11 mil", "tipo": "gasto", "monto": 11000, "categoria": "transporte"}
+{"mensaje": "recibo del agua 78 mil", "tipo": "gasto", "monto": 78000, "categoria": "hogar"}
+{"mensaje": "factura del gas 32.400", "tipo": "gasto", "monto": 32400, "categoria": "hogar"}
+{"mensaje": "pagué arriendo 950 mil", "tipo": "gasto", "monto": 950000, "categoria": "hogar"}
+{"mensaje": "detergente y jabón 23 mil", "tipo": "gasto", "monto": 23000, "categoria": "hogar"}
+{"mensaje": "bombillos para la sala 18 mil", "tipo": "gasto", "monto": 18000, "categoria": "hogar"}
+{"mensaje": "plomero 70 mil", "tipo": "gasto", "monto": 70000, "categoria": "hogar"}
+{"mensaje": "cuota de la administración 185.000", "tipo": "gasto", "monto": 185000, "categoria": "hogar"}
+{"mensaje": "claro hogar 120 mil", "tipo": "gasto", "monto": 120000, "categoria": "hogar"}
+{"mensaje": "recarga del celular 10 mil", "tipo": "gasto", "monto": 10000, "categoria": "hogar"}
+{"mensaje": "productos de aseo 45 mil", "tipo": "gasto", "monto": 45000, "categoria": "hogar"}
+{"mensaje": "señora del aseo 90 mil", "tipo": "gasto", "monto": 90000, "categoria": "hogar"}
+{"mensaje": "luz y agua 160 mil", "tipo": "gasto", "monto": 160000, "categoria": "hogar"}
+{"mensaje": "medicamentos 52 mil", "tipo": "gasto", "monto": 52000, "categoria": "salud"}
+{"mensaje": "consulta médica particular 120 mil", "tipo": "gasto", "monto": 120000, "categoria": "salud"}
+{"mensaje": "copago eps 4.800", "tipo": "gasto", "monto": 4800, "categoria": "salud"}
+{"mensaje": "gafas nuevas 350 mil", "tipo": "gasto", "monto": 350000, "categoria": "salud"}
+{"mensaje": "vitaminas en la droguería 38 mil", "tipo": "gasto", "monto": 38000, "categoria": "salud"}
+{"mensaje": "terapia física 65.000", "tipo": "gasto", "monto": 65000, "categoria": "salud"}
+{"mensaje": "limpieza dental 90k", "tipo": "gasto", "monto": 90000, "categoria": "salud"}
+{"mensaje": "psicólogo 100 mil", "tipo": "gasto", "monto": 100000, "categoria": "salud"}
+{"mensaje": "medicina prepagada 280 mil", "tipo": "gasto", "monto": 280000, "categoria": "salud"}
+{"mensaje": "gimnasio mensualidad 85 mil", "tipo": "gasto", "monto": 85000, "categoria": "salud"}
+{"mensaje": "disney plus 23.900", "tipo": "gasto", "monto": 23900, "categoria": "entretenimiento"}
+{"mensaje": "boletas del concierto 260 mil", "tipo": "gasto", "monto": 260000, "categoria": "entretenimiento"}
+{"mensaje": "partido de fútbol 5 15 mil", "tipo": "gasto", "monto": 15000, "categoria": "entretenimiento"}
+{"mensaje": "juego en steam 59.000", "tipo": "gasto", "monto": 59000, "categoria": "entretenimiento"}
+{"mensaje": "rumba el sábado 120 lucas", "tipo": "gasto", "monto": 120000, "categoria": "entretenimiento"}
+{"mensaje": "youtube premium 21.900", "tipo": "gasto", "monto": 21900, "categoria": "entretenimiento"}
+{"mensaje": "bolos con los del trabajo 35 mil", "tipo": "gasto", "monto": 35000, "categoria": "entretenimiento"}
+{"mensaje": "entrada al parque de diversiones 89 mil", "tipo": "gasto", "monto": 89000, "categoria": "entretenimiento"}
+{"mensaje": "suscripción de hbo max 19.900", "tipo": "gasto", "monto": 19900, "categoria": "entretenimiento"}
+{"mensaje": "teatro 50k", "tipo": "gasto", "monto": 50000, "categoria": "entretenimiento"}
+{"mensaje": "paseo de fin de semana 400 mil", "tipo": "gasto", "monto": 400000, "categoria": "entretenimiento"}
+{"mensaje": "libro de cálculo 95 mil", "tipo": "gasto", "monto": 95000, "categoria": "educacion"}
+{"mensaje": "inscripción al curso de inglés 450 mil", "tipo": "gasto", "monto": 450000, "categoria": "educacion"}
+{"mensaje": "platzi anual 600 mil", "tipo": "gasto", "monto": 600000, "categoria": "educacion"}
+{"mensaje": "cuadernos y lapiceros 25 mil", "tipo": "gasto", "monto": 25000, "categoria": "educacion"}
+{"mensaje": "pensión del colegio 380.000", "tipo": "gasto", "monto": 380000, "categoria": "educacion"}
+{"mensaje": "impresiones de la tesis 40 mil", "tipo": "gasto", "monto": 40000, "categoria": "educacion"}
+{"mensaje": "certificación de aws 150 dólares 600 mil", "tipo": "gasto", "monto": 600000, "categoria": "educacion"}
+{"mensaje": "derechos de grado 700 mil", "tipo": "gasto", "monto": 700000, "categoria": "educacion"}
+{"mensaje": "útiles escolares 130k", "tipo": "gasto", "monto": 130000, "categoria": "educacion"}
+{"mensaje": "chaqueta 180 mil", "tipo": "gasto", "monto": 180000, "categoria": "compras"}
+{"mensaje": "audífonos bluetooth 120.000", "tipo": "gasto", "monto": 120000, "categoria": "compras"}
+{"mensaje": "compra en mercado libre 75 mil", "tipo": "gasto", "monto": 75000, "categoria": "compras"}
+{"mensaje": "jean en el centro comercial 110 mil", "tipo": "gasto", "monto": 110000, "categoria": "compras"}
+{"mensaje": "pedido de amazon 230k", "tipo": "gasto", "monto": 230000, "categoria": "compras"}
+{"mensaje": "perfume 160 mil", "tipo": "gasto", "monto": 160000, "categoria": "compras"}
+{"mensaje": "celular nuevo 1,8 millones", "tipo": "gasto", "monto": 1800000, "categoria": "compras"}
+{"mensaje": "camisa para la entrevista 90 mil", "tipo": "gasto", "monto": 90000, "categoria": "compras"}
+{"mensaje": "zapatos 200 lucas", "tipo": "gasto", "monto": 200000, "categoria": "compras"}
+{"mensaje": "regalo para el amigo secreto 50 mil", "tipo": "gasto", "monto": 50000, "categoria": "compras"}
+{"mensaje": "cargador del portátil 85.000", "tipo": "gasto", "monto": 85000, "categoria": "compras"}
+{"mensaje": "corte de pelo 25 mil", "tipo": "gasto", "monto": 25000, "categoria": "otros"}
+{"mensaje": "cuota de manejo de la tarjeta 18.900", "tipo": "gasto", "monto": 18900, "categoria": "otros"}
+{"mensaje": "comida para el perro 95 mil", "tipo": "gasto", "monto": 95000, "categoria": "otros"}
+{"mensaje": "veterinario 80 mil", "tipo": "gasto", "monto": 80000, "categoria": "otros"}
+{"mensaje": "donación a la fundación 30 mil", "tipo": "gasto", "monto": 30000, "categoria": "otros"}
+{"mensaje": "le presté 100 mil a mi hermano", "tipo": "gasto", "monto": 100000, "categoria": "otros"}
+{"mensaje": "impuesto predial 620 mil", "tipo": "gasto", "monto": 620000, "categoria": "otros"}
+{"mensaje": "notaría 45 mil", "tipo": "gasto", "monto": 45000, "categoria": "otros"}
+{"mensaje": "me pagaron el sueldo 2,5 millones", "tipo": "ingreso", "monto": 2500000, "categoria": "salario"}
+{"mensaje": "llegó la nómina 1.900.000", "tipo": "ingreso", "monto": 1900000, "categoria": "salario"}
+{"mensaje": "segunda quincena 950 mil", "tipo": "ingreso", "monto": 950000, "categoria": "salario"}
+{"mensaje": "pago del salario 3 millones", "tipo": "ingreso", "monto": 3000000, "categoria": "salario"}
+{"mensaje": "me consignaron el salario 2.200.000", "tipo": "ingreso", "monto": 2200000, "categoria": "salario"}
+{"mensaje": "prima de junio 800 mil", "tipo": "ingreso", "monto": 800000, "categoria": "salario"}
+{"mensaje": "cobré la quincena 1,1 millones", "tipo": "ingreso", "monto": 1100000, "categoria": "salario"}
+{"mensaje": "recibí el pago de la práctica 1.300.000", "tipo": "ingreso", "monto": 1300000, "categoria": "salario"}
+{"mensaje": "me pagaron un proyecto freelance 600 mil", "tipo": "ingreso", "monto": 600000, "categoria": "otros"}
+{"mensaje": "vendí ropa usada 80 mil", "tipo": "ingreso", "monto": 80000, "categoria": "otros"}
+{"mensaje": "me devolvieron los 100 mil que presté", "tipo": "ingreso", "monto": 100000, "categoria": "otros"}
+{"mensaje": "intereses del cdt 45 mil", "tipo": "ingreso", "monto": 45000, "categoria": "otros"}
+{"mensaje": "me regalaron 200 mil de cumpleaños", "tipo": "ingreso", "monto": 200000, "categoria": "otros"}
+{"mensaje": "gané 50 mil en una apuesta", "tipo": "ingreso", "monto": 50000, "categoria": "otros"}
+{"mensaje": "reembolso de la empresa 120 mil", "tipo": "ingreso", "monto": 120000, "categoria": "otros"}
+{"mensaje": "me transfirieron 350k por nequi", "tipo": "ingreso", "monto": 350000, "categoria": "otros"}
+{"mensaje": "ingreso por clases particulares 160 mil", "tipo": "ingreso", "monto": 160000, "categoria": "otros"}
+{"mensaje": "#ingreso 75000 venta de libros", "tipo": "ingreso", "monto": 75000, "categoria": "otros"}
+{"mensaje": "recibí arriendo del apartamento 1,5 millones", "tipo": "ingreso", "monto": 1500000, "categoria": "otros"}
+{"mensaje": "devolución de impuestos 430 mil", "tipo": "ingreso", "monto": 430000, "categoria": "otros"}
+{"mensaje": "#gasto 12000 parqueadero", "tipo": "gasto", "monto": 12000, "categoria": "transporte"}
+{"mensaje": "$ 48.500 en el súper", "tipo": "gasto", "monto": 48500, "categoria": "comida"}
+{"mensaje": "COMPRÉ UNOS TENIS 320 MIL", "tipo": "gasto", "monto": 320000, "categoria": "compras"}
+{"mensaje": "uber 9,800", "tipo": "gasto", "monto": 9800, "categoria": "transporte"}
