@@ -1,0 +1,48 @@
+name: Tareas programadas
+
+# Alternativa gratuita y permanente a n8n Cloud: dispara los mismos endpoints.
+# Necesita el secreto TAREAS_API_KEY. Horarios en UTC (Colombia = UTC-5).
+# GitHub puede retrasar los cron unos minutos; para estas tareas no importa.
+on:
+  schedule:
+    - cron: "0 13 * * 1"          # lunes 8:00 Bogotá → resumen semanal
+    - cron: "0 0 * * *"           # 19:00 Bogotá → alertas
+    - cron: "*/10 12-23,0-3 * * *" # 7:00–22:50 Bogotá → mantener despierto Render
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: "Tarea a ejecutar"
+        type: choice
+        options: [resumen-semanal, alertas, health]
+
+env:
+  API: https://finanzas-whatsapp-ia.onrender.com
+
+jobs:
+  tarea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Elegir tarea
+        id: elegir
+        run: |
+          case "${{ github.event.schedule }}" in
+            "0 13 * * 1") t=resumen-semanal ;;
+            "0 0 * * *")  t=alertas ;;
+            "")           t="${{ inputs.tarea }}" ;;
+            *)            t=health ;;
+          esac
+          echo "tarea=$t" >> "$GITHUB_OUTPUT"
+      - name: Mantener despierto
+        if: steps.elegir.outputs.tarea == 'health'
+        run: curl -fsS --retry 3 --max-time 90 "$API/health"
+      - name: Ejecutar /tareas/${{ steps.elegir.outputs.tarea }}
+        if: steps.elegir.outputs.tarea != 'health'
+        env:
+          TAREAS_API_KEY: ${{ secrets.TAREAS_API_KEY }}
+        run: |
+          curl -fsS --max-time 90 "$API/health" > /dev/null || true  # despierta Render
+          curl -fsS --retry 2 --max-time 120 -X POST \
+            -H "X-API-Key: $TAREAS_API_KEY" \
+            "$API/tareas/${{ steps.elegir.outputs.tarea }}" | tee resultado.json
+          echo "Resultado: $(cat resultado.json)" >> "$GITHUB_STEP_SUMMARY"

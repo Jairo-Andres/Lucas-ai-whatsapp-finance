@@ -6,6 +6,8 @@
 
 Registra gastos e ingresos escribiéndole a un número de WhatsApp como le escribirías a un amigo: *"pagué 45 lucas de taxi"* o *"me pagaron la quincena 1,2 millones"*. El bot entiende el formato colombiano, clasifica el movimiento y responde con un resumen del mes.
 
+<p align="center"><img src="docs/img/chat.png" alt="Conversación de ejemplo con el bot: presupuesto, gasto escrito, nota de voz, foto de recibo y consultas" width="360"></p>
+
 ## Cómo funciona
 
 ```mermaid
@@ -125,7 +127,9 @@ n8n solo orquesta: dos disparadores programados llaman a endpoints de la API pro
 
 Restricción de WhatsApp: el texto libre solo se puede enviar dentro de las 24 h siguientes al último mensaje del usuario. Por eso las tareas solo escriben a quien está dentro de esa ventana y reportan cuántos quedaron fuera (`fuera_de_ventana`). Si se define `WHATSAPP_PLANTILLA_RESUMEN`, el resumen semanal llega a todos con una plantilla aprobada por Meta (ver `docs/plantilla-resumen-semanal.md`).
 
-Para usar el flujo:
+**En producción las tareas las dispara GitHub Actions** (`.github/workflows/tareas.yml`), gratis y sin servidor extra: llama a los mismos endpoints con los mismos horarios y solo necesita el secreto `TAREAS_API_KEY` en el repositorio. El flujo de n8n queda como alternativa visual.
+
+Para usar el flujo de n8n:
 1. Levanta n8n con `docker compose -f n8n/docker-compose.yml up -d` (o usa n8n Cloud).
 2. Importa `n8n/finanzas-tareas.json`.
 3. Crea una credencial *Header Auth* llamada `Finanzas API key`, con nombre `X-API-Key` y como valor tu `TAREAS_API_KEY`.
@@ -206,7 +210,7 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
 - **RAG with pgvector:** a knowledge base chunked by section, embedded with a local multilingual model (fastembed) and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
 - **Custom MCP server** (official Python SDK) with six annotated tools (read-only vs. destructive), a resource, and a prompt, so Claude Desktop can log, query, and search your finances.
-- **n8n automations:** scheduled workflows call API-key-protected endpoints for a weekly summary and unusual-spending alerts, respecting WhatsApp's 24-hour messaging window.
+- **Scheduled automations** (n8n or GitHub Actions) call API-key-protected endpoints for a weekly summary and unusual-spending alerts, respecting WhatsApp's 24-hour messaging window.
 - **Web dashboard:** the bot sends a signed, expiring link (HMAC, 24 h) to a personal Chart.js dashboard, with no accounts or passwords.
 - **Generalization measured:** on 115 held-out messages, category accuracy is 55% with rules and 90% with the hybrid rules + LLM pipeline.
 - **Voice notes and receipts:** voice notes are transcribed with Whisper (Groq) and receipt photos are read with Gemini vision; both become text and go through the same agent and validation.
