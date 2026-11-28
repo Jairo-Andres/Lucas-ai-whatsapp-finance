@@ -31,7 +31,7 @@ flowchart LR
     W -->|respuesta| M
 ```
 
-- **RAG con pgvector:** la base de conocimiento (`conocimiento/*.md`) se divide por secciones, se vectoriza con un modelo multilingüe local (fastembed, sin costo de API) y se guarda en Postgres con índice HNSW. Las respuestas citan la fuente. Si ningún fragmento supera el umbral de similitud, el bot dice que no sabe en vez de inventar. El LLM solo redacta a partir de los fragmentos y su respuesta se descarta si no cita fragmentos válidos.
+- **RAG con pgvector:** la base de conocimiento (`conocimiento/*.md`) se divide por secciones, se vectoriza con Gemini (`gemini-embedding-001`, 384 dimensiones, capa gratuita) y se guarda en Postgres con índice HNSW. Las respuestas citan la fuente. Si ningún fragmento supera el umbral de similitud, el bot dice que no sabe en vez de inventar. El LLM solo redacta a partir de los fragmentos y su respuesta se descarta si no cita fragmentos válidos.
 - **Búsqueda semántica de movimientos:** cada gasto se indexa al registrarlo, en una colección separada por usuario. "busca lo del cine" encuentra "salida con amigos al cinema".
 
 - **Agente con LangGraph:** un grafo de estados decide qué hacer con cada mensaje. Las reglas resuelven los casos claros y el LLM solo se consulta cuando no deciden, lo que ahorra llamadas y latencia.
@@ -164,14 +164,14 @@ Salida de `python -m evals.run` con los datasets de `tests/data/`. Los casos los
 
 En los 40 mensajes con los que se escribieron, las reglas aciertan el 100 % de las categorías; en el holdout, solo el 55 %. Las reglas no generalizan, y el LLM cubre esa brecha.
 
-| Recuperación del RAG | hash (línea base) | fastembed (producción) |
-|---|---|---|
-| hit@1 | 57 % | 75 % |
-| hit@3 | 86 % | 86 % |
-| MRR | 0,70 | 0,80 |
-| Preguntas ajenas rechazadas | 0 % | 100 % |
+| Recuperación del RAG | hash (línea base) | fastembed (local) | Gemini (producción) |
+|---|---|---|---|
+| hit@1 | 57 % | 75 % | 93 % |
+| hit@3 | 86 % | 86 % | 96 % |
+| MRR | 0,70 | 0,80 | — |
+| Preguntas ajenas rechazadas | 0 % | 100 % | 100 % |
 
-Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similitud y las ajenas como máximo 0,23. Por eso el umbral de rechazo es 0,30. En producción se usa Gemini (`gemini-embedding-001`, 384 dimensiones), con hit@1 de 93 % y hit@3 de 96 %. Su umbral (0,61) queda entre la pregunta ajena con mayor puntaje (0,59) y la del dominio con menor puntaje (0,63). Con solo 4 preguntas ajenas, ese margen hay que vigilarlo.
+**En producción (Render) los embeddings son de Gemini** (`EMBEDDINGS=gemini`), así el servidor no tiene que cargar un modelo de embeddings en memoria. fastembed es la opción local sin API y `hash` es la línea base de los tests. Cada proveedor tiene su umbral de rechazo: con fastembed, las preguntas del dominio puntúan al menos 0,35 y las ajenas como máximo 0,23, así que el umbral es 0,30. Con Gemini, el umbral (0,61) queda entre la pregunta ajena con mayor puntaje (0,59) y la del dominio con menor puntaje (0,63). Con solo 4 preguntas ajenas, ese margen hay que vigilarlo.
 
 ### Fase 6: ¿hace falta un LLM para categorizar?
 
@@ -208,7 +208,7 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Hybrid extraction:** rule-based parser for Colombian amounts plus a free LLM (any OpenAI-compatible API) whose JSON is validated with Pydantic. LLM amounts that don't match the text are rejected.
 - **Idempotent** storage in Postgres (Supabase). Phone numbers are stored as salted hashes.
 - **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
-- **RAG with pgvector:** a knowledge base chunked by section, embedded with a local multilingual model (fastembed) and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
+- **RAG with pgvector:** a knowledge base chunked by section, embedded with Gemini (`gemini-embedding-001`) in production, with fastembed as a local, API-free option, and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
 - **Custom MCP server** (official Python SDK) with six annotated tools (read-only vs. destructive), a resource, and a prompt, so Claude Desktop can log, query, and search your finances.
 - **Scheduled automations** (n8n or GitHub Actions) call API-key-protected endpoints for a weekly summary and unusual-spending alerts, respecting WhatsApp's 24-hour messaging window.
 - **Web dashboard:** the bot sends a signed, expiring link (HMAC, 24 h) to a personal Chart.js dashboard, with no accounts or passwords.
