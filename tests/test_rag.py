@@ -106,3 +106,21 @@ def test_deshacer_quita_el_movimiento_del_indice(session_factory):
         agent.responder(s, "57", "x1", "cine 40 mil", None, e)
         agent.responder(s, "57", "x2", "deshacer", None, e)
         assert "No encontré" in agent.responder(s, "57", "x3", "busca cine", None, e)
+
+
+def test_gemini_embedder_normaliza_y_recorta_dimensiones():
+    import httpx
+
+    from app.embeddings import DIMENSIONES, GeminiEmbedder
+
+    def responder(request):
+        cuerpo = json.loads(request.content)
+        assert request.headers["x-goog-api-key"] == "clave-falsa"
+        assert all(r["outputDimensionality"] == DIMENSIONES for r in cuerpo["requests"])
+        return httpx.Response(200, json={"embeddings": [{"values": [3.0, 4.0] + [0.0] * (DIMENSIONES - 2)}
+                                                        for _ in cuerpo["requests"]]})
+
+    e = GeminiEmbedder("clave-falsa")
+    e._http = httpx.Client(transport=httpx.MockTransport(responder), headers={"x-goog-api-key": "clave-falsa"})
+    v = e.vectorizar(["a", "b"])
+    assert len(v) == 2 and abs(v[0][0] - 0.6) < 1e-9 and abs(coseno(v[0], v[0]) - 1) < 1e-9

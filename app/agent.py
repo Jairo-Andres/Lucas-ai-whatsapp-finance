@@ -226,7 +226,7 @@ def nodo_deshacer(estado: Estado, config: RunnableConfig) -> Estado:
     return {"respuesta": f"🗑️ Borré: {borrado.tipo} de {pesos(borrado.monto)} · {borrado.descripcion}"}
 
 
-UMBRAL_BUSQUEDA = {"fastembed": 0.3, "hash": 0.1}
+UMBRAL_BUSQUEDA = {"fastembed": 0.3, "gemini": 0.5, "hash": 0.1}
 
 
 def nodo_buscar(estado: Estado, config: RunnableConfig) -> Estado:

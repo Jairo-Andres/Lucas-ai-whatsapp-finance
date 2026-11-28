@@ -163,6 +163,10 @@ def main() -> int:
         rag_resultados["fastembed"] = evaluar_rag(FastEmbedder())
     except ImportError:
         print("fastembed no está instalado; se omite su evaluación")
+    from app.config import settings
+    if settings.gemini_api_key:
+        from app.embeddings import GeminiEmbedder
+        rag_resultados["gemini"] = evaluar_rag(GeminiEmbedder(settings.gemini_api_key))
     texto = informe(resultados) + informe_rag(rag_resultados)
     (Path(__file__).parent / "resultados.md").write_text(texto, encoding="utf-8")
     print(texto)

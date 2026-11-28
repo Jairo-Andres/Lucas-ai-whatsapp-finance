@@ -1,11 +1,13 @@
 """Generación de embeddings.
 
-- `fastembed`: modelo multilingüe local (ONNX), gratis y sin API. Se usa en producción.
+- `fastembed`: modelo multilingüe local (ONNX), gratis y sin API. Requiere ~600 MB de RAM.
+- `gemini`: API gratuita de Google AI Studio. Se usa en Render (poca memoria).
 - `hash`: vectores deterministas por n-gramas de caracteres. Sin descargas; sirve para
   tests y como línea base en las evaluaciones.
 """
 
 import hashlib
+import logging
 import math
 import re
 import unicodedata
@@ -64,9 +66,42 @@ class FastEmbedder:
         return [_normalizar(v.tolist()) for v in self._modelo.embed(textos)]
 
 
+class GeminiEmbedder:
+    """Embeddings por API (capa gratuita de Google AI Studio). Para servidores con poca
+    memoria: fastembed no cabe en los 512 MB del plan gratis de Render."""
+
+    nombre = "gemini"
+    URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:batchEmbedContents"
+
+    def __init__(self, api_key: str, modelo: str = "gemini-embedding-001", timeout: float = 20.0):
+        import httpx
+
+        self._modelo = modelo
+        self._http = httpx.Client(timeout=timeout, headers={"x-goog-api-key": api_key})
+
+    def vectorizar(self, textos: list[str]) -> list[list[float]]:
+        salida: list[list[float]] = []
+        for i in range(0, len(textos), 100):  # límite de la API por lote
+            r = self._http.post(self.URL.format(modelo=self._modelo), json={"requests": [
+                {"model": f"models/{self._modelo}", "content": {"parts": [{"text": t}]},
+                 "outputDimensionality": DIMENSIONES}
+                for t in textos[i:i + 100]
+            ]})
+            r.raise_for_status()
+            # Al recortar dimensiones el vector deja de estar normalizado: se normaliza aquí.
+            salida += [_normalizar(e["values"]) for e in r.json()["embeddings"]]
+        return salida
+
+
 @lru_cache(maxsize=1)
 def crear_embedder() -> Embedder:
-    return FastEmbedder() if settings.embeddings == "fastembed" else HashEmbedder()
+    if settings.embeddings == "fastembed":
+        return FastEmbedder()
+    if settings.embeddings == "gemini":
+        if settings.gemini_api_key:
+            return GeminiEmbedder(settings.gemini_api_key)
+        logging.getLogger(__name__).warning("EMBEDDINGS=gemini sin GEMINI_API_KEY: se usan embeddings hash")
+    return HashEmbedder()
 
 
 def coseno(a: list[float], b: list[float]) -> float:

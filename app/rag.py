@@ -18,7 +18,8 @@ COLECCION_DOCS = "docs"
 # Similitud mínima para considerar que un fragmento responde la pregunta. Medido con
 # `python -m evals.run`: con fastembed, las preguntas del dominio puntúan >= 0,35 y las
 # ajenas <= 0,23. Los embeddings "hash" no separan bien ambos grupos (solo son para tests).
-UMBRAL = {"fastembed": 0.30, "hash": 0.30}
+# Gemini: valor provisional hasta medirlo con su clave (python -m evals.run).
+UMBRAL = {"fastembed": 0.30, "gemini": 0.55, "hash": 0.30}
 
 
 @dataclass(frozen=True)
