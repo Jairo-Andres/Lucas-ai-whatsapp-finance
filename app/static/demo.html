@@ -2,73 +2,174 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lucas AI · demo</title>
-<meta name="description" content="Prueba en la web el bot de finanzas por WhatsApp: registra gastos en español colombiano, consulta, busca y crea presupuestos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucas AI · demo del bot de finanzas por WhatsApp</title>
+<meta name="description" content="Prueba en la web el bot de finanzas por WhatsApp: registra gastos en español colombiano, notas de voz y fotos de recibos, consulta y crea presupuestos.">
+<meta name="theme-color" content="#0f3d33">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f8a70'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>L</text></svg>">
 <style>
   :root {
-    --fondo:#efeae2; --cabecera:#1f6f5c; --yo:#d7f5c8; --bot:#fff; --texto:#1d1d1d; --suave:#667085; --borde:#d9d4cc;
-    --chip:#fff; --entrada:#fff;
+    --verde:#1f8a70; --verde-osc:#0f3d33; --acento:#f4b942;
+    --pagina:#f3f1ec; --texto:#16201d; --suave:#5d6b66; --borde:#e2ddd3;
+    --tel:#ffffff; --chat:#ece5dd; --yo:#d9fdd3; --bot:#ffffff; --chip:#ffffff; --entrada:#ffffff;
+    --sombra:0 30px 60px -20px rgba(15,61,51,.35), 0 10px 25px -10px rgba(0,0,0,.15);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --fondo:#0f1513; --cabecera:#17463b; --yo:#1f4d3c; --bot:#1c2421; --texto:#e8eaed; --suave:#98a2b3;
-            --borde:#2a3430; --chip:#1c2421; --entrada:#1c2421; }
+    :root { --pagina:#0b1210; --texto:#e7ece9; --suave:#93a39d; --borde:#24302c;
+            --tel:#111b18; --chat:#0d1714; --yo:#145c4a; --bot:#1c2925; --chip:#18241f; --entrada:#18241f;
+            --sombra:0 30px 60px -20px rgba(0,0,0,.7); }
   }
   * { box-sizing:border-box; }
-  html, body { height:100%; margin:0; }
-  body { font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--texto); background:var(--fondo);
-         display:flex; justify-content:center; }
-  .app { width:100%; max-width:560px; height:100dvh; display:flex; flex-direction:column; }
-  header { background:var(--cabecera); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; }
-  header .titulo { flex:1; }
-  header b { display:block; }
-  header small { opacity:.8; font-size:12px; }
-  header button { font:inherit; font-size:13px; color:#fff; background:rgba(255,255,255,.15); border:0;
-                  border-radius:8px; padding:6px 10px; cursor:pointer; }
-  header button:hover { background:rgba(255,255,255,.25); }
-  .aviso { font-size:12.5px; color:var(--suave); text-align:center; padding:10px 18px 0; }
-  .aviso a { color:inherit; }
-  #chat { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:6px; }
-  .burbuja { max-width:84%; padding:7px 10px; border-radius:9px; white-space:normal; overflow-wrap:anywhere;
-             box-shadow:0 1px .5px rgba(0,0,0,.13); animation:entrar .16s ease-out; }
-  .yo { align-self:flex-end; background:var(--yo); }
-  .bot { align-self:flex-start; background:var(--bot); }
-  .bot a { color:#2f7fc1; }
-  .escribiendo { color:var(--suave); font-style:italic; }
-  @keyframes entrar { from { opacity:0; transform:translateY(4px); } }
-  @media (prefers-reduced-motion: reduce) { .burbuja { animation:none; } }
-  .sugerencias { display:flex; gap:6px; overflow-x:auto; padding:6px 12px; scrollbar-width:none; }
-  .sugerencias button { flex:none; font:inherit; font-size:13px; color:var(--texto); background:var(--chip);
-                        border:1px solid var(--borde); border-radius:16px; padding:5px 11px; cursor:pointer; }
-  form { display:flex; gap:8px; padding:8px 12px calc(10px + env(safe-area-inset-bottom)); }
-  input { flex:1; font:inherit; font-size:16px; color:var(--texto); background:var(--entrada); border:1px solid var(--borde);
-          border-radius:20px; padding:9px 14px; outline:none; }
-  input:focus { border-color:var(--cabecera); }
-  form button { font:inherit; color:#fff; background:var(--cabecera); border:0; border-radius:20px; padding:0 16px; cursor:pointer; }
-  form button:disabled { opacity:.5; cursor:default; }
-  form .icono { background:transparent; color:var(--texto); border:1px solid var(--borde); padding:0 11px; font-size:18px; }
-  form .icono.grabando { background:#d1495b; color:#fff; border-color:#d1495b; animation:pulso 1s infinite; }
-  @keyframes pulso { 50% { opacity:.6; } }
-  .burbuja img { display:block; max-width:180px; border-radius:6px; }
+  html { background:var(--pagina); }
+  html, body { margin:0; }
+  body { min-height:100dvh; background-attachment:fixed; }
+  body { font:15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--texto);
+         background:
+           radial-gradient(900px 500px at 0% 0%, rgba(31,138,112,.18), transparent 60%),
+           radial-gradient(700px 500px at 100% 100%, rgba(244,185,66,.14), transparent 60%),
+           var(--pagina); }
+  .pagina { max-width:1180px; margin:0 auto; min-height:100dvh; padding:40px 28px;
+            display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:56px; align-items:center; }
+
+  /* ── presentación ── */
+  .marca { display:flex; align-items:center; gap:12px; margin-bottom:26px; }
+  .logo { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; color:#fff; font-weight:800; font-size:20px;
+          background:linear-gradient(135deg, var(--verde), var(--verde-osc)); box-shadow:0 8px 20px -8px var(--verde); }
+  .marca b { font-size:17px; } .marca small { display:block; color:var(--suave); font-size:13px; }
+  h1 { font-size:clamp(30px, 4vw, 46px); line-height:1.08; letter-spacing:-.02em; margin:0 0 16px; }
+  h1 em { font-style:normal; background:linear-gradient(90deg, var(--verde), #2fb38f); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { font-size:17px; color:var(--suave); max-width:520px; margin:0 0 28px; }
+  .funciones { list-style:none; padding:0; margin:0 0 28px; display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:560px; }
+  .funciones li { display:flex; gap:10px; align-items:flex-start; background:var(--tel); border:1px solid var(--borde);
+                  border-radius:14px; padding:12px 14px; font-size:14px; }
+  .funciones li span { font-size:20px; line-height:1.2; }
+  .funciones li b { display:block; font-size:14px; }
+  .funciones li small { color:var(--suave); font-size:12.5px; }
+  .stack { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:26px; max-width:560px; }
+  .stack span { font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; color:var(--verde);
+                background:rgba(31,138,112,.1); border:1px solid rgba(31,138,112,.25); }
+  .enlaces { display:flex; gap:10px; flex-wrap:wrap; }
+  .enlaces a { text-decoration:none; font-weight:600; font-size:14px; padding:10px 16px; border-radius:10px; }
+  .enlaces .primario { background:var(--texto); color:var(--pagina); }
+  .enlaces .secundario { color:var(--texto); border:1px solid var(--borde); background:var(--tel); }
+  .nota { color:var(--suave); font-size:12.5px; margin-top:18px; max-width:520px; }
+
+  /* ── teléfono ── */
+  .telefono { height:min(820px, calc(100dvh - 80px)); background:var(--tel); border-radius:34px; padding:10px;
+              box-shadow:var(--sombra); border:1px solid var(--borde); display:flex; min-width:0; }
+  .app { flex:1; min-width:0; display:flex; flex-direction:column; border-radius:26px; overflow:hidden; background:var(--chat); position:relative; }
+  .app::before { content:""; position:absolute; inset:0; opacity:.5; pointer-events:none;
+                 background-image:radial-gradient(rgba(15,61,51,.09) 1px, transparent 1px); background-size:18px 18px; }
+  header { position:relative; z-index:1; background:linear-gradient(135deg, var(--verde-osc), #14574a); color:#fff;
+           padding:14px 14px 14px 16px; display:flex; align-items:center; gap:11px; }
+  .avatar { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:800;
+            background:linear-gradient(135deg, var(--acento), #e8913a); color:#3b2406; flex:none; }
+  header .titulo { flex:1; min-width:0; }
+  header b { display:block; font-size:15px; }
+  header small { font-size:12px; opacity:.85; display:flex; align-items:center; gap:5px; }
+  header small::before { content:""; width:7px; height:7px; border-radius:50%; background:#5ee0a8; }
+  header button { font:inherit; font-size:12.5px; color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.2);
+                  border-radius:999px; padding:6px 12px; cursor:pointer; transition:background .15s; }
+  header button:hover { background:rgba(255,255,255,.24); }
+  #chat { position:relative; flex:1; overflow-y:auto; padding:16px 12px 8px; display:flex; flex-direction:column; gap:4px; scroll-behavior:smooth; }
+  .dia { align-self:center; font-size:11.5px; color:var(--suave); background:var(--bot); border-radius:8px; padding:3px 10px; margin:2px 0 8px;
+         box-shadow:0 1px 1px rgba(0,0,0,.06); }
+  .burbuja { position:relative; max-width:84%; padding:7px 10px 18px; border-radius:12px; overflow-wrap:anywhere; font-size:14.5px;
+             box-shadow:0 1px 1px rgba(0,0,0,.08); animation:entrar .18s ease-out; margin-top:4px; }
+  .burbuja .hora { position:absolute; right:9px; bottom:3px; font-size:10.5px; color:var(--suave); }
+  .yo { align-self:flex-end; background:var(--yo); border-top-right-radius:4px; }
+  .bot { align-self:flex-start; background:var(--bot); border-top-left-radius:4px; }
+  .yo + .yo, .bot + .bot { border-radius:12px; margin-top:1px; }
+  .bot a { color:var(--verde); font-weight:600; }
+  .burbuja img { display:block; max-width:190px; border-radius:8px; margin:2px 0; }
+  .escribiendo { padding:10px 12px; color:var(--suave); font-size:13px; display:flex; align-items:center; gap:8px; }
+  .puntos { display:inline-flex; gap:3px; }
+  .puntos i { width:6px; height:6px; border-radius:50%; background:var(--suave); animation:salto 1.2s infinite; }
+  .puntos i:nth-child(2) { animation-delay:.15s; } .puntos i:nth-child(3) { animation-delay:.3s; }
+  @keyframes salto { 0%,60%,100% { transform:translateY(0); opacity:.5; } 30% { transform:translateY(-4px); opacity:1; } }
+  @keyframes entrar { from { opacity:0; transform:translateY(6px) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { .burbuja, .puntos i { animation:none; } }
+  .sugerencias { position:relative; display:flex; gap:6px; overflow-x:auto; padding:8px 12px 4px; scrollbar-width:none;
+                 mask-image:linear-gradient(90deg, #000 85%, transparent); }
+  .sugerencias::-webkit-scrollbar { display:none; }
+  .sugerencias button { flex:none; font:inherit; font-size:12.5px; color:var(--texto); background:var(--chip);
+                        border:1px solid var(--borde); border-radius:999px; padding:6px 12px; cursor:pointer;
+                        transition:transform .12s, border-color .12s; }
+  .sugerencias button:hover { border-color:var(--verde); transform:translateY(-1px); }
+  .sugerencias button.destacada { background:var(--verde); color:#fff; border-color:var(--verde); }
+  form { position:relative; display:flex; align-items:center; gap:6px; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); }
+  .caja { flex:1; display:flex; align-items:center; gap:2px; background:var(--entrada); border-radius:24px; padding:3px 4px 3px 6px;
+          box-shadow:0 1px 2px rgba(0,0,0,.08); border:1px solid transparent; transition:border-color .15s; }
+  .caja:focus-within { border-color:var(--verde); }
+  input[type=text] { flex:1; min-width:0; font:inherit; font-size:16px; color:var(--texto); background:transparent; border:0; outline:none; padding:8px 6px; }
+  .icono { width:38px; height:38px; flex:none; display:grid; place-items:center; border:0; border-radius:50%; cursor:pointer;
+           background:transparent; color:var(--suave); transition:background .15s, color .15s; }
+  .icono:hover { background:rgba(31,138,112,.1); color:var(--verde); }
+  .icono svg, .enviar svg { width:21px; height:21px; }
+  .icono.grabando { background:#d1495b; color:#fff; animation:pulso 1s infinite; }
+  @keyframes pulso { 50% { box-shadow:0 0 0 6px rgba(209,73,91,.25); } }
+  .enviar { width:46px; height:46px; flex:none; display:grid; place-items:center; border:0; border-radius:50%; cursor:pointer;
+            color:#fff; background:var(--verde); box-shadow:0 6px 14px -6px var(--verde); transition:transform .12s, opacity .15s; }
+  .enviar:hover { transform:scale(1.05); }
+  .enviar:disabled { opacity:.5; cursor:default; transform:none; }
+  :focus-visible { outline:2px solid var(--acento); outline-offset:2px; }
+
+  @media (max-width: 920px) {
+    .pagina { grid-template-columns:minmax(0,1fr); padding:0; gap:0; }
+    .presentacion { display:none; }
+    .telefono { height:100dvh; border-radius:0; padding:0; border:0; box-shadow:none; }
+    .app { border-radius:0; }
+  }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="titulo"><b>Lucas AI</b><small>demo del bot de WhatsApp · datos de ejemplo</small></div>
-    <button id="reiniciar" type="button" title="Borra esta sesión y empieza con datos nuevos">Reiniciar</button>
-  </header>
-  <p class="aviso">Es el mismo agente que responde en WhatsApp, con datos ficticios que se borran al cerrar la sesión.
-    Puedes enviar hasta 3 notas de voz o fotos de recibos por sesión. <a href="https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance">Código</a></p>
-  <div id="chat" aria-live="polite"></div>
-  <div class="sugerencias" id="sugerencias"></div>
-  <form id="form" autocomplete="off">
-    <button type="button" class="icono" id="microfono" title="Mantén pulsado o pulsa para grabar una nota de voz (máx. 30 s)" aria-label="Grabar nota de voz">🎙️</button>
-    <button type="button" class="icono" id="foto" title="Enviar foto de un recibo" aria-label="Enviar foto de recibo">📷</button>
-    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp" hidden>
-    <input id="texto" maxlength="300" placeholder="Escribe, p. ej. «almuerzo 18 mil»" aria-label="Mensaje">
-    <button id="enviar">Enviar</button>
-  </form>
+<div class="pagina">
+  <section class="presentacion">
+    <div class="marca"><div class="logo">L</div><div><b>Lucas AI</b><small>Finanzas personales por WhatsApp</small></div></div>
+    <h1>Lleva tus gastos <em>chateando</em>, como le escribirías a un amigo.</h1>
+    <p class="lead">Escribe «taxi 15 lucas», manda una nota de voz o la foto de un recibo. Lucas lo entiende, lo clasifica y te dice cómo vas con tu presupuesto.</p>
+    <ul class="funciones">
+      <li><span>💬</span><div><b>Español colombiano</b><small>45 lucas, 2 palos, 1,2 millones</small></div></li>
+      <li><span>🎙️</span><div><b>Notas de voz</b><small>Transcripción con Whisper</small></div></li>
+      <li><span>🧾</span><div><b>Fotos de recibos</b><small>Lectura del total con Gemini</small></div></li>
+      <li><span>🎯</span><div><b>Presupuestos</b><small>Avisos al 80 % y al pasarte</small></div></li>
+      <li><span>📚</span><div><b>Preguntas con fuentes</b><small>RAG con pgvector</small></div></li>
+      <li><span>📈</span><div><b>Panel con gráficas</b><small>Escribe «panel» en el chat</small></div></li>
+    </ul>
+    <div class="stack"><span>FastAPI</span><span>LangGraph</span><span>RAG · pgvector</span><span>MCP</span><span>Groq · Gemini</span><span>scikit-learn</span><span>Supabase</span><span>Render</span></div>
+    <div class="enlaces">
+      <a class="primario" href="https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance">Ver el código</a>
+      <a class="secundario" href="https://www.linkedin.com/in/jairo-andres31-analyst">Autor en LinkedIn</a>
+    </div>
+    <p class="nota">Es el mismo agente que responde en WhatsApp. Aquí usa datos ficticios que se borran al reiniciar o tras 30 min. Máximo 3 notas de voz o fotos por sesión.</p>
+  </section>
+
+  <div class="telefono">
+    <div class="app">
+      <header>
+        <div class="avatar" aria-hidden="true">L</div>
+        <div class="titulo"><b>Lucas AI</b><small>en línea · demo con datos de ejemplo</small></div>
+        <button id="reiniciar" type="button" title="Borra esta sesión y empieza con datos nuevos">Reiniciar</button>
+      </header>
+      <div id="chat" aria-live="polite"></div>
+      <div class="sugerencias" id="sugerencias"></div>
+      <form id="form" autocomplete="off">
+        <div class="caja">
+          <button type="button" class="icono" id="foto" title="Enviar foto de un recibo" aria-label="Enviar foto de recibo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp" hidden>
+          <input type="text" id="texto" maxlength="300" placeholder="Escribe un mensaje" aria-label="Mensaje">
+          <button type="button" class="icono" id="microfono" title="Grabar nota de voz (máx. 30 s)" aria-label="Grabar nota de voz">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+        </div>
+        <button class="enviar" id="enviar" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
 </div>
 <script>
 const SUGERENCIAS = ["🧾 recibo de ejemplo", "almuerzo 18 mil", "me pagaron la quincena 1,2 millones", "¿cuánto gasté en comida este mes?",
@@ -86,10 +187,14 @@ function html(texto) {
     .replace(/\n/g, "<br>");
 }
 
+const hora = () => new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+
 function burbuja(texto, quien, extra = "") {
   const d = document.createElement("div");
   d.className = `burbuja ${quien} ${extra}`;
-  d.innerHTML = html(texto);
+  d.innerHTML = extra === "escribiendo"
+    ? `<span class="puntos"><i></i><i></i><i></i></span>${html(texto)}`
+    : html(texto) + `<span class="hora">${hora()}</span>`;
   chat.appendChild(d);
   chat.scrollTop = chat.scrollHeight;
   return d;
@@ -108,7 +213,7 @@ async function enviar(texto) {
   burbuja(texto, "yo");
   entrada.value = "";
   boton.disabled = true;
-  const pensando = burbuja("escribiendo…", "bot", "escribiendo");
+  const pensando = burbuja("", "bot", "escribiendo");
   try {
     if (!sesion) await nuevaSesion();
     let r = await pedir(texto);
@@ -132,7 +237,7 @@ const pedir = texto => fetch("/api/demo/mensaje", {
 async function enviarMedia(tipo, blob, vista) {
   if (boton.disabled) return;
   const b = burbuja(tipo === "audio" ? "🎙️ nota de voz" : "", "yo");
-  if (vista) { const img = document.createElement("img"); img.src = vista; img.alt = "Recibo enviado"; b.appendChild(img); }
+  if (vista) { const img = document.createElement("img"); img.src = vista; img.alt = "Recibo enviado"; b.prepend(img); }
   boton.disabled = true;
   const pensando = burbuja(tipo === "audio" ? "escuchando…" : "leyendo el recibo…", "bot", "escribiendo");
   try {
@@ -198,18 +303,18 @@ mic.addEventListener("click", async () => {
   grabadora.onstop = () => {
     clearTimeout(corte);
     flujo.getTracks().forEach(t => t.stop());
-    mic.classList.remove("grabando"); mic.textContent = "🎙️";
+    mic.classList.remove("grabando"); mic.title = "Grabar nota de voz (máx. 30 s)";
     const blob = new Blob(trozos, { type: (grabadora.mimeType || "audio/webm").split(";")[0] });
     grabadora = null;
     if (blob.size > 2000) enviarMedia("audio", blob);
   };
   grabadora.start();
-  mic.classList.add("grabando"); mic.textContent = "⏹";
+  mic.classList.add("grabando"); mic.title = "Pulsa para detener y enviar";
   corte = setTimeout(() => grabadora && grabadora.stop(), 30000);
 });
 
 function bienvenida() {
-  chat.innerHTML = "";
+  chat.innerHTML = '<div class="dia">Hoy</div>';
   burbuja("Hola 👋 Soy Lucas, tu asistente de finanzas. Escríbeme como a un amigo: *taxi 15 lucas*, " +
           "*¿cuánto gasté esta semana?* o *¿qué es la regla 50/30/20?*\n" +
           "También puedes mandarme una nota de voz 🎙️ o la foto de un recibo 📷.\n" +
@@ -227,6 +332,7 @@ const caja = document.getElementById("sugerencias");
 for (const s of SUGERENCIAS) {
   const b = document.createElement("button");
   b.type = "button"; b.textContent = s;
+  if (s.startsWith("🧾")) b.className = "destacada";
   b.addEventListener("click", () => s.startsWith("🧾") ? reciboDeEjemplo() : enviar(s));
   caja.appendChild(b);
 }
