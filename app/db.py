@@ -76,7 +76,8 @@ SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
 def iniciar_bd(eng=None) -> None:
-    import app.vectores  # noqa: F401 - registra la tabla de vectores en Base.metadata
+    import app.presupuestos  # noqa: F401 - registra sus tablas en Base.metadata
+    import app.vectores  # noqa: F401
 
     Base.metadata.create_all(eng or engine)
 

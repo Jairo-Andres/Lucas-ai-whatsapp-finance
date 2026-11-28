@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 
-from app import agent, db, multimedia, panel, rag, reportes, whatsapp
+from app import agent, db, multimedia, panel, presupuestos, rag, reportes, whatsapp
 from app.config import settings
 from app.embeddings import crear_embedder
 from app.limites import Limitador
@@ -156,7 +156,10 @@ def _plantilla_resumen(s, usuario_id, ahora):
 
 def _alertas(s, usuario_id, ahora):
     lista = reportes.alertas(s, usuario_id, ahora)
-    return reportes.texto_alertas(lista) if lista else None
+    partes = [reportes.texto_alertas(lista)] if lista else []
+    if topes := presupuestos.alertas(s, usuario_id, ahora):
+        partes.append("🎯 *Presupuestos del mes*\n" + "\n".join(topes))
+    return "\n\n".join(partes) or None
 
 
 @app.post("/tareas/resumen-semanal", dependencies=[Depends(_api_key)])

@@ -26,7 +26,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import db, panel, rag
+from app import db, panel, presupuestos, rag
 from app.amounts import extraer_monto
 from app.bot import AYUDA, pesos, texto_resumen
 from app.config import settings
@@ -47,6 +47,7 @@ class Intencion(str, Enum):
     resumen = "resumen"
     deshacer = "deshacer"
     panel = "panel"
+    presupuesto = "presupuesto"
     ayuda = "ayuda"
     no_entendi = "no_entendi"
 
@@ -78,6 +79,7 @@ Devuelve SOLO JSON: {{"intencion": "<una de {[i.value for i in Intencion]}>"}}
 - buscar: quiere encontrar un movimiento puntual que registró antes
 - preguntar: pregunta general sobre el bot o sobre finanzas personales
 - resumen: pide el resumen o balance general
+- presupuesto: quiere crear, ver o quitar un presupuesto o tope de gasto por categoría
 - panel: pide ver sus gráficas, dashboard o panel
 - deshacer: quiere borrar o corregir el último registro
 - ayuda: saluda o pide instrucciones
@@ -96,6 +98,8 @@ def clasificar_con_reglas(texto: str) -> Intencion | None:
         return Intencion.resumen
     if t in _PANEL:
         return Intencion.panel
+    if presupuestos.es_comando(t):
+        return Intencion.presupuesto
     if _DESHACER.search(t):
         return Intencion.deshacer
     if _BUSCAR.search(t):
@@ -195,8 +199,11 @@ def nodo_registrar(estado: Estado, config: RunnableConfig) -> Estado:
         log.exception("No se pudo indexar el movimiento %s", mov.id)
         s.rollback()
     icono = "💸" if t.tipo is Tipo.gasto else "💰"
-    return {"respuesta": f"{icono} {t.tipo.value.capitalize()} registrado: {pesos(t.monto)} · "
-                         f"{t.categoria.value} · {t.descripcion}\n_(escribe *deshacer* si me equivoqué)_"}
+    respuesta = (f"{icono} {t.tipo.value.capitalize()} registrado: {pesos(t.monto)} · "
+                 f"{t.categoria.value} · {t.descripcion}\n_(escribe *deshacer* si me equivoqué)_")
+    if t.tipo is Tipo.gasto and (seguimiento := presupuestos.estado(s, usuario.id, t.categoria.value)):
+        respuesta += "\n" + seguimiento
+    return {"respuesta": respuesta}
 
 
 def nodo_consultar(estado: Estado, config: RunnableConfig) -> Estado:
@@ -259,6 +266,12 @@ def nodo_preguntar(estado: Estado, config: RunnableConfig) -> Estado:
     return {"respuesta": rag.responder_pregunta(estado["texto"], _almacen(config), llm)}
 
 
+def nodo_presupuesto(estado: Estado, config: RunnableConfig) -> Estado:
+    s, _ = _deps(config)
+    usuario = db.obtener_o_crear_usuario(s, estado["telefono"])
+    return {"respuesta": presupuestos.responder(s, usuario.id, estado["texto"])}
+
+
 def nodo_panel(estado: Estado, config: RunnableConfig) -> Estado:
     s, _ = _deps(config)
     usuario = db.obtener_o_crear_usuario(s, estado["telefono"])
@@ -287,6 +300,7 @@ def construir_grafo():
         Intencion.resumen: nodo_resumen,
         Intencion.deshacer: nodo_deshacer,
         Intencion.panel: nodo_panel,
+        Intencion.presupuesto: nodo_presupuesto,
         Intencion.ayuda: nodo_ayuda,
         Intencion.no_entendi: nodo_no_entendi,
     }
