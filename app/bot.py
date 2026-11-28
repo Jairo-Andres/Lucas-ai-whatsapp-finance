@@ -6,6 +6,8 @@ AYUDA = (
     "• _pagué 45 lucas de taxi_\n"
     "• _me pagaron la quincena 1,2 millones_\n\n"
     "También puedes preguntar: _¿cuánto gasté en comida esta semana?_\n"
+    "Para encontrar un gasto: _busca la salida a cine_\n"
+    "Y dudas generales: _¿qué es un fondo de emergencia?_\n"
     "Comandos: *resumen*, *deshacer* y *ayuda*."
 )
 

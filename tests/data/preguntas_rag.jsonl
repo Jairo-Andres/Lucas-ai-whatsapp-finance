@@ -1,0 +1,32 @@
+{"pregunta": "¿cómo armo un presupuesto?", "esperado": "conceptos-finanzas-personales#0"}
+{"pregunta": "¿para qué sirve planear en qué se va la plata del mes?", "esperado": "conceptos-finanzas-personales#0"}
+{"pregunta": "¿qué es la regla 50 30 20?", "esperado": "conceptos-finanzas-personales#1"}
+{"pregunta": "¿qué porcentaje del sueldo debería ahorrar?", "esperado": "conceptos-finanzas-personales#1"}
+{"pregunta": "¿qué es un fondo de emergencia?", "esperado": "conceptos-finanzas-personales#2"}
+{"pregunta": "¿cuántos meses de gastos debo tener guardados para imprevistos?", "esperado": "conceptos-finanzas-personales#2"}
+{"pregunta": "¿qué son los gastos hormiga?", "esperado": "conceptos-finanzas-personales#3"}
+{"pregunta": "¿por qué se me va tanta plata en cafecitos y domicilios?", "esperado": "conceptos-finanzas-personales#3"}
+{"pregunta": "¿es lo mismo ahorrar que invertir?", "esperado": "conceptos-finanzas-personales#4"}
+{"pregunta": "¿debo invertir antes de tener ahorros?", "esperado": "conceptos-finanzas-personales#4"}
+{"pregunta": "¿qué deuda pago primero?", "esperado": "conceptos-finanzas-personales#5"}
+{"pregunta": "¿qué es el método bola de nieve?", "esperado": "conceptos-finanzas-personales#5"}
+{"pregunta": "¿cómo anoto un gasto?", "esperado": "guia-del-bot#0"}
+{"pregunta": "¿sirve el #gasto para registrar?", "esperado": "guia-del-bot#0"}
+{"pregunta": "¿entiende si escribo lucas o palos?", "esperado": "guia-del-bot#1"}
+{"pregunta": "¿qué pasa si mando dos montos en el mismo mensaje?", "esperado": "guia-del-bot#1"}
+{"pregunta": "¿qué categorías hay?", "esperado": "guia-del-bot#2"}
+{"pregunta": "¿cómo cambio la categoría de un gasto mal clasificado?", "esperado": "guia-del-bot#2"}
+{"pregunta": "¿cómo borro un registro equivocado?", "esperado": "guia-del-bot#3"}
+{"pregunta": "¿puedo deshacer el último movimiento?", "esperado": "guia-del-bot#3"}
+{"pregunta": "¿qué periodos puedo consultar?", "esperado": "guia-del-bot#4"}
+{"pregunta": "¿cómo veo el balance del mes?", "esperado": "guia-del-bot#4"}
+{"pregunta": "¿cómo encuentro un gasto viejo?", "esperado": "guia-del-bot#5"}
+{"pregunta": "¿guardan mi número de teléfono?", "esperado": "guia-del-bot#6"}
+{"pregunta": "¿otra persona puede ver mis gastos?", "esperado": "guia-del-bot#6"}
+{"pregunta": "¿se puede registrar dos veces el mismo gasto si WhatsApp falla?", "esperado": "guia-del-bot#7"}
+{"pregunta": "¿usan inteligencia artificial?", "esperado": "guia-del-bot#8"}
+{"pregunta": "¿el modelo de lenguaje puede inventarse un monto?", "esperado": "guia-del-bot#8"}
+{"pregunta": "¿quién ganó el partido de anoche?", "esperado": null}
+{"pregunta": "¿cuál es la capital de Australia?", "esperado": null}
+{"pregunta": "dame una receta de arepas", "esperado": null}
+{"pregunta": "¿cómo se programa en Rust?", "esperado": null}

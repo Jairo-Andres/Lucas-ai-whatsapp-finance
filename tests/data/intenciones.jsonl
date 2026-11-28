@@ -21,3 +21,9 @@
 {"mensaje": "buenos días", "intencion": "ayuda"}
 {"mensaje": "el perro se comió mi tarea", "intencion": "no_entendi"}
 {"mensaje": "jajaja", "intencion": "no_entendi"}
+{"mensaje": "busca la salida a cine", "intencion": "buscar"}
+{"mensaje": "encuentra lo de la droguería", "intencion": "buscar"}
+{"mensaje": "¿qué es un fondo de emergencia?", "intencion": "preguntar"}
+{"mensaje": "¿cómo borro un registro?", "intencion": "preguntar"}
+{"mensaje": "qué es la regla 50/30/20", "intencion": "preguntar"}
+{"mensaje": "¿guardan mi número?", "intencion": "preguntar"}

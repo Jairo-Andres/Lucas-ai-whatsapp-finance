@@ -58,6 +58,8 @@ SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
 def iniciar_bd(eng=None) -> None:
+    import app.vectores  # noqa: F401 - registra la tabla de vectores en Base.metadata
+
     Base.metadata.create_all(eng or engine)
 
 
@@ -90,18 +92,19 @@ def ya_procesado(s: Session, mensaje_id: str) -> bool:
     return s.scalar(select(Movimiento.id).where(Movimiento.mensaje_id == mensaje_id)) is not None
 
 
-def guardar_movimiento(s: Session, usuario: Usuario, mensaje_id: str, t: Transaccion) -> bool:
-    """Guarda y devuelve True; False si el mensaje ya estaba (idempotencia)."""
-    s.add(Movimiento(
+def guardar_movimiento(s: Session, usuario: Usuario, mensaje_id: str, t: Transaccion) -> Movimiento | None:
+    """Guarda y devuelve el movimiento; None si el mensaje ya estaba (idempotencia)."""
+    mov = Movimiento(
         usuario_id=usuario.id, mensaje_id=mensaje_id, tipo=t.tipo.value, monto=t.monto,
         descripcion=t.descripcion, categoria=t.categoria.value, fuente=t.fuente,
-    ))
+    )
+    s.add(mov)
     try:
         s.commit()
-        return True
+        return mov
     except IntegrityError:
         s.rollback()
-        return False
+        return None
 
 
 def resumen_mes(s: Session, usuario: Usuario, ahora: datetime | None = None) -> dict:

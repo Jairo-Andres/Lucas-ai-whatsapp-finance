@@ -15,11 +15,16 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
                                    ▼
                      agente LangGraph: clasificar intención
               ┌──────────┬──────────┬─────────┬──────────┬───────┐
-          registrar  consultar  resumen  deshacer   ayuda  no_entendí
-              │ extracción híbrida: reglas (montos COP) ◄─► LLM gratuito (JSON + Pydantic)
-              ▼
-     Postgres (Supabase) ──► respuesta por WhatsApp
+   registrar  consultar  buscar  preguntar  resumen  deshacer  ayuda  no_entendí
+       │                    │        │
+       │ extracción híbrida │        └─► RAG: fragmentos de conocimiento/ ─► respuesta con fuente citada
+       │ (reglas + LLM)     └─► búsqueda semántica en tus movimientos
+       ▼
+ Postgres + pgvector (Supabase) ──► respuesta por WhatsApp
 ```
+
+- **RAG con pgvector:** la base de conocimiento (`conocimiento/*.md`) se divide por secciones, se vectoriza con un modelo multilingüe local (fastembed, sin costo de API) y se guarda en Postgres con índice HNSW. Las respuestas citan la fuente. Si ningún fragmento supera el umbral de similitud, el bot dice que no sabe en vez de inventar. El LLM solo redacta a partir de los fragmentos y su respuesta se descarta si no cita fragmentos válidos.
+- **Búsqueda semántica de movimientos:** cada gasto se indexa al registrarlo, en una colección separada por usuario. "busca lo del cine" encuentra "salida con amigos al cinema".
 
 - **Agente con LangGraph:** un grafo de estados decide qué hacer con cada mensaje. Las reglas resuelven los casos claros y el LLM solo se consulta cuando no deciden, lo que ahorra llamadas y latencia.
 
@@ -37,6 +42,8 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
 | `almuerzo 18 mil` | 💸 Gasto registrado: $18.000 · comida · almuerzo 18 mil |
 | `me pagaron la quincena 1,2 millones` | 💰 Ingreso registrado: $1.200.000 · salario · … |
 | `¿cuánto gasté en comida esta semana?` | 🔎 Gastaste $50.000 en comida esta semana (2 movimientos). |
+| `busca lo de la droguería` | 🔍 Movimientos parecidos, con fecha y monto |
+| `¿qué es un fondo de emergencia?` | Respuesta corta con la fuente citada 📚 |
 | `deshacer` | 🗑️ Borra el último movimiento |
 | `resumen` | Ingresos, gastos, balance y gasto por categoría del mes |
 | `ayuda` | Ejemplos de uso |
@@ -48,7 +55,8 @@ python -m venv .venv && .venv/Scripts/activate   # Linux/Mac: source .venv/bin/a
 pip install -r requirements-dev.txt
 cp .env.example .env
 pytest -q
-uvicorn app.main:app --reload
+python -m evals.run          # métricas de extracción, intención y RAG
+uvicorn app.main:app --reload --env-file .env
 ```
 
 O con Docker: `docker build -t finanzas-whatsapp-ia . && docker run -p 8000:8000 --env-file .env finanzas-whatsapp-ia`.
@@ -64,15 +72,28 @@ O con Docker: `docker build -t finanzas-whatsapp-ia . && docker run -p 8000:8000
 | Parte | Servicio | Nota |
 |---|---|---|
 | API | Render (Docker) | El plan gratis se duerme: el primer mensaje puede tardar ~1 min |
-| Base de datos | Supabase Postgres | `DATABASE_URL=postgresql+psycopg://...` |
+| Base de datos | Supabase Postgres + pgvector | `DATABASE_URL=postgresql+psycopg://...`; ejecutar antes `sql/001_pgvector.sql` |
 | LLM | Groq (capa gratuita) | O cualquier API compatible con OpenAI |
 
 Si algo falla: `/health` debe responder `ok`; revisa los logs de Render (los errores de envío a Meta aparecen como `Error enviando a WhatsApp`).
 
+## Resultados de la evaluación
+
+Salida de `python -m evals.run` con los datasets de `tests/data/`. Son pocos casos y los escribí yo, así que sirven para detectar regresiones, no como medida definitiva de calidad.
+
+| Recuperación del RAG | hash (línea base) | fastembed (producción) |
+|---|---|---|
+| hit@1 | 57 % | 75 % |
+| hit@3 | 86 % | 86 % |
+| MRR | 0,70 | 0,80 |
+| Preguntas ajenas rechazadas | 0 % | 100 % |
+
+Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similitud y las ajenas como máximo 0,23. Por eso el umbral de rechazo es 0,30.
+
 ## Hoja de ruta
 - [x] **Fase 1:** webhook, extracción híbrida, base de datos, tests y CI
 - [x] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
-- [ ] **Fase 3:** RAG con pgvector (transacciones y documentos financieros públicos)
+- [x] **Fase 3:** RAG con pgvector (base de conocimiento con fuentes y búsqueda semántica de movimientos)
 - [ ] **Fase 4:** servidor MCP propio
 - [ ] **Fase 5:** flujos de n8n (resumen semanal, alertas) y dashboard web
 - [ ] **Fase 6:** clasificador clásico (scikit-learn) frente al LLM
@@ -90,7 +111,8 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Hybrid extraction:** rule-based parser for Colombian amounts plus a free LLM (any OpenAI-compatible API) whose JSON is validated with Pydantic. LLM amounts that don't match the text are rejected.
 - **Idempotent** storage in Postgres (Supabase). Phone numbers are stored as salted hashes.
 - **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
-- **Roadmap:** RAG with pgvector, a custom MCP server, n8n workflows, and a classic-ML baseline.
+- **RAG with pgvector:** a knowledge base chunked by section, embedded with a local multilingual model (fastembed) and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
+- **Roadmap:** a custom MCP server, n8n workflows, and a classic-ML baseline.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 

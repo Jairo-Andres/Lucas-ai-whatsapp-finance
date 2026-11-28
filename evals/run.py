@@ -19,6 +19,8 @@ from app.llm import crear_llm
 
 DATOS = Path(__file__).resolve().parent.parent / "tests" / "data"
 UMBRALES = {"monto": 1.0, "tipo": 0.95, "categoria": 0.85, "intencion": 0.90}
+# Recuperación del RAG (solo se exige al modelo de producción, fastembed).
+UMBRALES_RAG = {"hit@3": 0.80, "rechazo_fuera_de_dominio": 1.0}
 
 
 def _cargar(nombre: str) -> list[dict]:
@@ -87,6 +89,55 @@ def evaluar(llm, puro: bool = False) -> dict:
     }
 
 
+def evaluar_rag(embedder) -> dict:
+    """hit@1, hit@3 y MRR sobre preguntas con fragmento esperado, y tasa de rechazo
+    (puntaje bajo el umbral) en preguntas ajenas al dominio."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app import db, rag
+    from app.vectores import AlmacenVectorial
+
+    engine = create_engine("sqlite://")
+    db.iniciar_bd(engine)
+    preguntas = _cargar("preguntas_rag.jsonl")
+    umbral = rag.UMBRAL.get(embedder.nombre, 0.3)
+    hit1 = hit3 = rr = rechazos = 0
+    fallos = []
+    with sessionmaker(engine)() as s:
+        almacen = AlmacenVectorial(s, embedder)
+        rag.ingestar(almacen)
+        for p in preguntas:
+            resultados = almacen.buscar(rag.COLECCION_DOCS, p["pregunta"], k=3)
+            if p["esperado"] is None:
+                rechazado = not resultados or resultados[0].puntaje < umbral
+                rechazos += rechazado
+                if not rechazado:
+                    fallos.append(f"fuera de dominio aceptada · `{p['pregunta']}` ({resultados[0].puntaje:.2f})")
+                continue
+            refs = [r.ref for r in resultados]
+            hit1 += refs[:1] == [p["esperado"]]
+            hit3 += p["esperado"] in refs
+            rr += 1 / (refs.index(p["esperado"]) + 1) if p["esperado"] in refs else 0
+            if p["esperado"] not in refs:
+                fallos.append(f"no recuperado · `{p['pregunta']}` → {refs[0]}")
+    n = sum(1 for p in preguntas if p["esperado"])
+    m = len(preguntas) - n
+    return {"metricas": {"hit@1": hit1 / n, "hit@3": hit3 / n, "MRR": rr / n,
+                         "rechazo_fuera_de_dominio": rechazos / m}, "fallos": fallos}
+
+
+def informe_rag(resultados: dict[str, dict]) -> str:
+    lineas = ["", "# Recuperación del RAG", "", "| Métrica | Umbral | " + " | ".join(resultados) + " |",
+              "|---|---|" + "---|" * len(resultados)]
+    for m in ("hit@1", "hit@3", "MRR", "rechazo_fuera_de_dominio"):
+        u = f"{UMBRALES_RAG[m]:.0%}" if m in UMBRALES_RAG else "—"
+        lineas.append(f"| {m} | {u} | " + " | ".join(f"{r['metricas'][m]:.0%}" if m != "MRR" else f"{r['metricas'][m]:.2f}" for r in resultados.values()) + " |")
+    for nombre, r in resultados.items():
+        lineas += ["", f"## {nombre}", ""] + ([f"- {f}" for f in r["fallos"]] or ["Sin fallos."])
+    return "\n".join(lineas) + "\n"
+
+
 def informe(resultados: dict[str, dict]) -> str:
     lineas = ["# Resultados de evaluación", "", "| Métrica | Umbral | " + " | ".join(resultados) + " |",
               "|---|---|" + "---|" * len(resultados)]
@@ -105,12 +156,21 @@ def main() -> int:
     if llm is not None:
         resultados["híbrido (reglas + LLM)"] = evaluar(llm)
         resultados["solo LLM"] = evaluar(llm, puro=True)
-    texto = informe(resultados)
+    from app.embeddings import FastEmbedder, HashEmbedder
+
+    rag_resultados = {"hash (línea base)": evaluar_rag(HashEmbedder())}
+    try:
+        rag_resultados["fastembed"] = evaluar_rag(FastEmbedder())
+    except ImportError:
+        print("fastembed no está instalado; se omite su evaluación")
+    texto = informe(resultados) + informe_rag(rag_resultados)
     (Path(__file__).parent / "resultados.md").write_text(texto, encoding="utf-8")
     print(texto)
     # El gate aplica a lo que va a producción (reglas e híbrido); "solo LLM" es informativo.
     bajos = [f"{nombre}.{m}" for nombre, r in resultados.items() if nombre != "solo LLM"
              for m, u in UMBRALES.items() if r["precision"][m] < u]
+    if "fastembed" in rag_resultados:
+        bajos += [f"rag.{m}" for m, u in UMBRALES_RAG.items() if rag_resultados["fastembed"]["metricas"][m] < u]
     if bajos:
         print("Por debajo del umbral:", ", ".join(bajos))
         return 1

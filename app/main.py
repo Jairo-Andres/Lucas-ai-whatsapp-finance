@@ -4,9 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 
-from app import agent, db, whatsapp
+from app import agent, db, rag, whatsapp
 from app.config import settings
+from app.embeddings import crear_embedder
 from app.llm import crear_llm
+from app.vectores import AlmacenVectorial
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("finanzas")
@@ -18,6 +20,11 @@ async def lifespan(app: FastAPI):
     app.state.session_factory = db.SessionLocal
     app.state.llm = crear_llm()
     app.state.enviar = whatsapp.enviar_texto
+    app.state.embedder = crear_embedder()
+    with db.SessionLocal() as s:  # primera vez: indexar la base de conocimiento
+        almacen = AlmacenVectorial(s, app.state.embedder)
+        if not almacen.buscar(rag.COLECCION_DOCS, "ayuda", k=1):
+            log.info("Base de conocimiento indexada: %s fragmentos", rag.ingestar(almacen))
     log.info("LLM %s", "activo" if app.state.llm else "desactivado (solo reglas)")
     yield
 
@@ -45,7 +52,9 @@ def verificar_webhook(
 def _procesar(app_state, mensaje: whatsapp.MensajeEntrante) -> None:
     with app_state.session_factory() as s:
         try:
-            respuesta = agent.responder(s, mensaje.remitente, mensaje.id, mensaje.texto, app_state.llm)
+            respuesta = agent.responder(
+                s, mensaje.remitente, mensaje.id, mensaje.texto, app_state.llm, getattr(app_state, "embedder", None)
+            )
         except Exception:
             log.exception("Error procesando mensaje %s", mensaje.id)
             respuesta = "Tuve un problema registrando eso 😓 Inténtalo de nuevo en un momento."
