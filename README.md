@@ -67,6 +67,38 @@ O con Docker: `docker build -t finanzas-whatsapp-ia . && docker run -p 8000:8000
 3. Expón la API (Render o, en local, un túnel como `cloudflared`) y registra `https://<tu-dominio>/webhook` con tu `WHATSAPP_VERIFY_TOKEN`. Suscríbete al campo `messages`.
 4. Agrega tu número como destinatario de prueba y escríbele al número de Meta.
 
+## Servidor MCP (Claude Desktop y otros clientes)
+
+`app/mcp_server.py` expone tus finanzas como herramientas MCP para que un asistente las use directamente:
+
+| Herramienta | Qué hace | Tipo |
+|---|---|---|
+| `registrar_movimiento` | Registra "almuerzo 18 mil" con la misma extracción del bot | escritura |
+| `gastos_por_categoria` | Total por categoría en hoy, ayer, semana, mes o año | solo lectura |
+| `resumen_mes` | Ingresos, gastos y balance del mes | solo lectura |
+| `buscar_movimientos` | Búsqueda semántica en tus gastos | solo lectura |
+| `buscar_conocimiento` | Fragmentos de la base de conocimiento con su fuente | solo lectura |
+| `deshacer_ultimo` | Borra el último movimiento | destructiva (anotada) |
+
+Además expone el recurso `conocimiento://indice` y el prompt `analizar_mes`. Corre en local por stdio y actúa sobre un solo usuario (`MCP_TELEFONO`). No se publica por HTTP porque no tiene autenticación propia.
+
+Configuración en Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "finanzas": {
+      "command": "C:/ruta/finanzas-whatsapp-ia/.venv/Scripts/python.exe",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "C:/ruta/finanzas-whatsapp-ia",
+      "env": { "MCP_TELEFONO": "57XXXXXXXXXX", "DATABASE_URL": "postgresql+psycopg://...", "EMBEDDINGS": "fastembed" }
+    }
+  }
+}
+```
+
+Con la misma `DATABASE_URL` del bot, lo que registras por WhatsApp aparece en Claude y viceversa.
+
 ## Despliegue
 
 | Parte | Servicio | Nota |
@@ -94,7 +126,7 @@ Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similit
 - [x] **Fase 1:** webhook, extracción híbrida, base de datos, tests y CI
 - [x] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
 - [x] **Fase 3:** RAG con pgvector (base de conocimiento con fuentes y búsqueda semántica de movimientos)
-- [ ] **Fase 4:** servidor MCP propio
+- [x] **Fase 4:** servidor MCP propio (6 herramientas, recurso y prompt)
 - [ ] **Fase 5:** flujos de n8n (resumen semanal, alertas) y dashboard web
 - [ ] **Fase 6:** clasificador clásico (scikit-learn) frente al LLM
 
@@ -112,7 +144,8 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Idempotent** storage in Postgres (Supabase). Phone numbers are stored as salted hashes.
 - **Measured quality:** Colombian Spanish datasets for transactions and intents. `python -m evals.run` compares rules, hybrid, and LLM-only accuracy, and a CI workflow enforces minimum thresholds.
 - **RAG with pgvector:** a knowledge base chunked by section, embedded with a local multilingual model (fastembed) and stored in Postgres with an HNSW index. Answers cite their source, and the bot declines when nothing passes the similarity threshold. Users can also search their own expenses semantically.
-- **Roadmap:** a custom MCP server, n8n workflows, and a classic-ML baseline.
+- **Custom MCP server** (official Python SDK) with six annotated tools (read-only vs. destructive), a resource, and a prompt, so Claude Desktop can log, query, and search your finances.
+- **Roadmap:**, n8n workflows, and a classic-ML baseline.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 

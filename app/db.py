@@ -142,3 +142,12 @@ def total_en_periodo(
         consulta = consulta.where(Movimiento.categoria == categoria)
     total, n = s.execute(consulta).one()
     return int(total), int(n)
+
+
+def gastos_por_categoria(s: Session, usuario: Usuario, desde: datetime) -> dict[str, int]:
+    filas = s.execute(
+        select(Movimiento.categoria, func.sum(Movimiento.monto))
+        .where(Movimiento.usuario_id == usuario.id, Movimiento.tipo == "gasto", Movimiento.fecha >= desde)
+        .group_by(Movimiento.categoria)
+    ).all()
+    return dict(sorted(((c, int(t)) for c, t in filas), key=lambda x: -x[1]))

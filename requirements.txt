@@ -8,3 +8,4 @@ langgraph==1.2.24
 langchain-core==1.8.5
 pgvector==0.5.1
 fastembed==0.9.1
+mcp==2.3.0
