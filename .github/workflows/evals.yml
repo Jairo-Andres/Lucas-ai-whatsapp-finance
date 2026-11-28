@@ -11,14 +11,14 @@ on:
 jobs:
   evals:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
       - name: Evaluar reglas y LLM
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -26,3 +26,9 @@ jobs:
         run: python -m evals.run
       - run: cat evals/resultados.md >> "$GITHUB_STEP_SUMMARY"
         if: ${{ !cancelled() }}
+      - name: Clasificador clásico (scikit-learn) frente a reglas y LLM
+        if: ${{ !cancelled() }}
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          DATABASE_URL: "sqlite://"
+        run: python -m evals.ml && cat evals/resultados_ml.md >> "$GITHUB_STEP_SUMMARY"

@@ -8,19 +8,25 @@ Registra gastos e ingresos escribiéndole a un número de WhatsApp como le escri
 
 ## Cómo funciona
 
-```
-WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
-                                   │ 1. verifica la firma HMAC de Meta
-                                   │ 2. responde 200 y procesa en segundo plano
-                                   ▼
-                     agente LangGraph: clasificar intención
-              ┌──────────┬──────────┬─────────┬──────────┬───────┐
-   registrar  consultar  buscar  preguntar  resumen  deshacer  ayuda  no_entendí
-       │                    │        │
-       │ extracción híbrida │        └─► RAG: fragmentos de conocimiento/ ─► respuesta con fuente citada
-       │ (reglas + LLM)     └─► búsqueda semántica en tus movimientos
-       ▼
- Postgres + pgvector (Supabase) ──► respuesta por WhatsApp
+```mermaid
+flowchart LR
+    U[Usuario de WhatsApp] -->|texto, nota de voz o foto| M[Meta Cloud API]
+    M -->|POST /webhook firmado| W[FastAPI]
+    W -->|audio| V[Whisper en Groq]
+    W -->|foto de recibo| G[Visión de Gemini]
+    V --> A
+    G --> A
+    W -->|texto| A{Agente LangGraph}
+    A -->|registrar| X[Reglas + LLM validado con Pydantic]
+    A -->|preguntar| R[RAG con pgvector]
+    A -->|presupuesto, resumen, panel...| H[Herramientas]
+    X --> DB[(Supabase Postgres + pgvector)]
+    R --> DB
+    H --> DB
+    N[n8n programado] -->|X-API-Key| T["Endpoints /tareas"] --> DB
+    C[Claude Desktop] -->|MCP| S[Servidor MCP] --> DB
+    DB --> P[Panel web con enlace firmado]
+    W -->|respuesta| M
 ```
 
 - **RAG con pgvector:** la base de conocimiento (`conocimiento/*.md`) se divide por secciones, se vectoriza con un modelo multilingüe local (fastembed, sin costo de API) y se guarda en Postgres con índice HNSW. Las respuestas citan la fuente. Si ningún fragmento supera el umbral de similitud, el bot dice que no sabe en vez de inventar. El LLM solo redacta a partir de los fragmentos y su respuesta se descarta si no cita fragmentos válidos.
@@ -28,6 +34,9 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
 
 - **Agente con LangGraph:** un grafo de estados decide qué hacer con cada mensaje. Las reglas resuelven los casos claros y el LLM solo se consulta cuando no deciden, lo que ahorra llamadas y latencia.
 
+- **Notas de voz y recibos:** las notas de voz se transcriben con Whisper (Groq) y las fotos de recibos se leen con Gemini. Ambas se convierten en texto y pasan por el mismo agente, así que el monto se valida con las mismas reglas que un mensaje escrito.
+- **Presupuestos por categoría:** al registrar un gasto, el bot muestra cuánto llevas del tope del mes y avisa desde el 80 %.
+- **Robustez:** límite de 20 mensajes cada 10 minutos por usuario, reintentos ante el 429 del LLM, plantilla aprobada de WhatsApp para escribir fuera de la ventana de 24 h y un ping de n8n que evita que Render se duerma de día.
 - **Montos colombianos:** `45.000`, `45k`, `45 lucas`, `1,5 millones`, `2 palos`, `1 millón 200 mil`.
 - **LLM con salvaguardas:** salida JSON validada con Pydantic. Si el modelo inventa un monto, falla o no responde, se usan las reglas.
 - **Proveedor configurable:** cualquier API compatible con OpenAI (Groq por defecto). Sin clave, funciona solo con reglas.
@@ -47,6 +56,10 @@ WhatsApp ──► Meta Cloud API ──► POST /webhook (FastAPI)
 | `deshacer` | 🗑️ Borra el último movimiento |
 | `resumen` | Ingresos, gastos, balance y gasto por categoría del mes |
 | `panel` | 📈 Enlace personal (válido 24 h) a un panel web con gráficas |
+| `presupuesto comida 400 mil` | 🎯 Crea el tope; cada gasto de comida muestra el avance (⚠️ desde el 80 %, 🚨 al pasarse) |
+| `presupuestos` / `quitar presupuesto comida` | Lista con barras de avance / elimina el tope |
+| 🎙️ nota de voz | «Escuché: …» y se registra como si lo hubieras escrito |
+| 🧾 foto de un recibo | «Leí: Recibo Éxito comida 154.900» y se registra el total |
 | `ayuda` | Ejemplos de uso |
 
 ## Ejecutar en local
@@ -107,16 +120,19 @@ n8n solo orquesta: dos disparadores programados llaman a endpoints de la API pro
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
 | `POST /tareas/resumen-semanal` | Lunes 8:00 (Bogotá) | Gastos de la semana anterior, variación frente a la previa y top 3 de categorías |
-| `POST /tareas/alertas` | Todos los días 19:00 | Avisa si una categoría supera 1,5 veces su promedio semanal de las 4 semanas previas (mínimo $50.000) |
+| `POST /tareas/alertas` | Todos los días 19:00 | Avisa si una categoría supera 1,5 veces su promedio semanal de las 4 semanas previas (mínimo $50.000) y si un presupuesto va en 80 % o más |
+| `GET /health` | Cada 10 min, 7:00–22:00 | Mantiene despierto el plan gratis de Render en horas de uso |
 
-Restricción de WhatsApp: el texto libre solo se puede enviar dentro de las 24 h siguientes al último mensaje del usuario. Por eso las tareas solo escriben a quien está dentro de esa ventana y reportan cuántos quedaron fuera (`fuera_de_ventana`). Para llegar a todos habría que crear una plantilla aprobada por Meta.
+Restricción de WhatsApp: el texto libre solo se puede enviar dentro de las 24 h siguientes al último mensaje del usuario. Por eso las tareas solo escriben a quien está dentro de esa ventana y reportan cuántos quedaron fuera (`fuera_de_ventana`). Si se define `WHATSAPP_PLANTILLA_RESUMEN`, el resumen semanal llega a todos con una plantilla aprobada por Meta (ver `docs/plantilla-resumen-semanal.md`).
 
 Para usar el flujo:
 1. Levanta n8n con `docker compose -f n8n/docker-compose.yml up -d` (o usa n8n Cloud).
 2. Importa `n8n/finanzas-tareas.json`.
 3. Crea una credencial *Header Auth* llamada `Finanzas API key`, con nombre `X-API-Key` y como valor tu `TAREAS_API_KEY`.
 
-**Panel web:** al escribir `panel`, el bot responde con un enlace firmado con HMAC que caduca en 24 h. No hay cuentas ni contraseñas, el token solo identifica al usuario interno (nunca el teléfono) y la página lo borra de la barra de direcciones al abrirse. Muestra ingresos y gastos por mes, gastos por categoría y los últimos movimientos (Chart.js).
+**Panel web:** al escribir `panel`, el bot responde con un enlace firmado con HMAC que caduca en 24 h. No hay cuentas ni contraseñas, el token solo identifica al usuario interno (nunca el teléfono) y la página lo borra de la barra de direcciones al abrirse. Tiene selector de periodo, indicadores con variación frente al periodo anterior, ritmo de gasto acumulado, categorías, buscador con filtros y exportación a CSV (Chart.js).
+
+![Panel web con datos de demostración](docs/img/panel.png)
 
 ## Despliegue
 
@@ -124,7 +140,9 @@ Para usar el flujo:
 |---|---|---|
 | API | Render (Docker) | El plan gratis se duerme: el primer mensaje puede tardar ~1 min |
 | Base de datos | Supabase Postgres + pgvector | `DATABASE_URL=postgresql+psycopg://...`; ejecutar antes `sql/001_pgvector.sql` |
-| LLM | Groq (capa gratuita) | O cualquier API compatible con OpenAI |
+| LLM | Groq (capa gratuita) | `LLM_MODEL=openai/gpt-oss-120b`; o cualquier API compatible con OpenAI |
+| Voz y visión | Groq Whisper + Gemini | `WHISPER_MODEL`, `VISION_MODEL`, `GEMINI_API_KEY` |
+| Automatizaciones | n8n | `TAREAS_API_KEY`, `PANEL_SECRET`, `PUBLIC_URL` |
 
 Si algo falla: `/health` debe responder `ok`; revisa los logs de Render (los errores de envío a Meta aparecen como `Error enviando a WhatsApp`).
 
@@ -177,7 +195,9 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **n8n automations:** scheduled workflows call API-key-protected endpoints for a weekly summary and unusual-spending alerts, respecting WhatsApp's 24-hour messaging window.
 - **Web dashboard:** the bot sends a signed, expiring link (HMAC, 24 h) to a personal Chart.js dashboard, with no accounts or passwords.
 - **Generalization measured:** on 115 held-out messages, category accuracy is 55% with rules and 90% with the hybrid rules + LLM pipeline.
-- **Roadmap:** a classic-ML baseline (scikit-learn) versus the LLM.
+- **Voice notes and receipts:** voice notes are transcribed with Whisper (Groq) and receipt photos are read with Gemini vision; both become text and go through the same agent and validation.
+- **Per-category budgets** with progress shown on every expense and alerts from 80%.
+- **Robustness:** per-user rate limiting, LLM retries on 429, an approved WhatsApp template outside the 24-hour window, and a keep-alive ping.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 
