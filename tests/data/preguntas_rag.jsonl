@@ -30,3 +30,19 @@
 {"pregunta": "¿cuál es la capital de Australia?", "esperado": null}
 {"pregunta": "dame una receta de arepas", "esperado": null}
 {"pregunta": "¿cómo se programa en Rust?", "esperado": null}
+{"pregunta": "¿qué clima va a hacer mañana en Bogotá?", "esperado": null}
+{"pregunta": "recomiéndame una serie para ver", "esperado": null}
+{"pregunta": "¿cuántos años tiene Shakira?", "esperado": null}
+{"pregunta": "¿cómo cambio la llanta de un carro?", "esperado": null}
+{"pregunta": "tradúceme 'buenos días' al inglés", "esperado": null}
+{"pregunta": "¿a qué hora abre el Éxito?", "esperado": null}
+{"pregunta": "cuéntame un chiste", "esperado": null}
+{"pregunta": "¿cómo hago un CV?", "esperado": null}
+{"pregunta": "¿a cuánto está el dólar hoy?", "esperado": null}
+{"pregunta": "¿en qué acciones me conviene invertir?", "esperado": null}
+{"pregunta": "¿cómo saco la declaración de renta?", "esperado": null}
+{"pregunta": "¿qué banco da la mejor tasa para un CDT?", "esperado": null}
+{"pregunta": "¿me conviene comprar bitcoin?", "esperado": null}
+{"pregunta": "¿cómo pido un crédito de vivienda?", "esperado": null}
+{"pregunta": "¿cuánto cobra Nequi por transferir?", "esperado": null}
+{"pregunta": "¿cuál es el salario mínimo en Colombia?", "esperado": null}

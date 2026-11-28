@@ -164,14 +164,17 @@ Salida de `python -m evals.run` con los datasets de `tests/data/`. Los casos los
 
 En los 40 mensajes con los que se escribieron, las reglas aciertan el 100 % de las categorías; en el holdout, solo el 55 %. Las reglas no generalizan, y el LLM cubre esa brecha.
 
-| Recuperación del RAG | hash (línea base) | fastembed (local) | Gemini (producción) |
+| Recuperación del RAG (28 preguntas del dominio, 20 ajenas) | hash (línea base) | fastembed (local) | Gemini (producción) |
 |---|---|---|---|
 | hit@1 | 57 % | 75 % | 93 % |
 | hit@3 | 86 % | 86 % | 96 % |
-| MRR | 0,70 | 0,80 | — |
-| Preguntas ajenas rechazadas | 0 % | 100 % | 100 % |
+| MRR | 0,71 | 0,81 | 0,95 |
+| Preguntas del dominio aceptadas | 28/28 | 28/28 | 28/28 |
+| Preguntas ajenas rechazadas | 1/20 | 13/20 | 16/20 |
 
-**En producción (Render) los embeddings son de Gemini** (`EMBEDDINGS=gemini`), así el servidor no tiene que cargar un modelo de embeddings en memoria. fastembed es la opción local sin API y `hash` es la línea base de los tests. Cada proveedor tiene su umbral de rechazo: con fastembed, las preguntas del dominio puntúan al menos 0,35 y las ajenas como máximo 0,23, así que el umbral es 0,30. Con Gemini, el umbral (0,61) queda entre la pregunta ajena con mayor puntaje (0,59) y la del dominio con menor puntaje (0,63). Con solo 4 preguntas ajenas, ese margen hay que vigilarlo.
+**En producción (Render) los embeddings son de Gemini** (`EMBEDDINGS=gemini`), así el servidor no tiene que cargar un modelo de embeddings en memoria. fastembed es la opción local sin API y `hash` es la línea base de los tests.
+
+Gemini rechaza las 12 preguntas ajenas de temas lejanos (fútbol, clima, recetas, programación…), pero de las 8 cercanas a finanzas que la base de conocimiento no cubre deja pasar 4: declaración de renta (0,64), acciones (0,63), dólar (0,62) y bitcoin (0,62). La pregunta del dominio con menor puntaje está en 0,63, así que ningún umbral separa los dos grupos del todo. Subirlo a 0,64 rechazaría las 20 ajenas pero también una pregunta válida. Se mantiene en 0,61 porque esas 4 no producen respuestas inventadas: el LLM solo redacta a partir de los fragmentos recuperados y su respuesta se descarta si no los cita. La siguiente mejora sería ampliar la base de conocimiento o añadir un clasificador de dominio antes de la búsqueda.
 
 ### Fase 6: ¿hace falta un LLM para categorizar?
 

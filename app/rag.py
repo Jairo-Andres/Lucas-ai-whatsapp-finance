@@ -16,10 +16,10 @@ log = logging.getLogger(__name__)
 CARPETA_CONOCIMIENTO = Path(__file__).resolve().parent.parent / "conocimiento"
 COLECCION_DOCS = "docs"
 # Similitud mínima para considerar que un fragmento responde la pregunta. Medido con
-# `python -m evals.run`: con fastembed, las preguntas del dominio puntúan >= 0,35 y las
-# ajenas <= 0,23. Los embeddings "hash" no separan bien ambos grupos (solo son para tests).
-# Gemini: valor provisional hasta medirlo con su clave (python -m evals.run).
-# Gemini (medido en preguntas_rag.jsonl): fuera de dominio máx. 0.59, dentro mín. 0.63.
+# `python -m evals.run`: con fastembed, las preguntas del dominio puntúan >= 0,35, pero varias ajenas
+# cercanas a finanzas llegan a 0,61 (rechaza 13/20). Los embeddings "hash" son solo para tests.
+# Gemini (preguntas_rag.jsonl, 20 ajenas): dentro de dominio mín. 0.626; rechaza 16/20 ajenas.
+# Las 4 que pasan (0.618–0.638) son de finanzas sin respuesta en la base; ver README.
 UMBRAL = {"fastembed": 0.30, "gemini": 0.61, "hash": 0.30}
 
 
