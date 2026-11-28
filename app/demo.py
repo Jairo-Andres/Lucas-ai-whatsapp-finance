@@ -67,12 +67,12 @@ def _sembrar(s: Session, almacen: AlmacenVectorial, ahora: datetime) -> None:
             categoria = aleatorio.choices(list(_CATEGORIAS), [6, 4, 1, 2, 1, 1])[0]
             minimo, maximo, descripciones = _CATEGORIAS[categoria]
             movimientos.append(db.Movimiento(
-                usuario_id=usuario.id, mensaje_id=f"semilla-{len(movimientos)}", tipo="gasto",
+                usuario_id=usuario.id, mensaje_id=f"{db.SEMILLA}{len(movimientos)}", tipo="gasto",
                 monto=aleatorio.randint(minimo, maximo) // 100 * 100, descripcion=aleatorio.choice(descripciones),
                 categoria=categoria, fuente="reglas", fecha=fecha))
         if fecha.astimezone(agent.COLOMBIA).day in (15, 30):
             movimientos.append(db.Movimiento(
-                usuario_id=usuario.id, mensaje_id=f"semilla-{len(movimientos)}", tipo="ingreso", monto=1_400_000,
+                usuario_id=usuario.id, mensaje_id=f"{db.SEMILLA}{len(movimientos)}", tipo="ingreso", monto=1_400_000,
                 descripcion="quincena", categoria="salario", fuente="reglas", fecha=fecha))
     s.add_all(movimientos)
     s.commit()
@@ -165,6 +165,8 @@ class Demo:
             with sesion.fabrica() as s:
                 respuesta = agent.responder(s, TELEFONO_DEMO, f"demo-{uuid.uuid4().hex}", texto, llm, self.embedder)
         respuesta = respuesta or "…"
+        if respuesta == "No tienes movimientos para borrar.":
+            respuesta = "Solo puedo deshacer lo que registraste tú; los datos de ejemplo se quedan 🙂"
         if respuesta.startswith("📈"):  # el panel real vive en Postgres: en la demo se abre el de la sesión
             respuesta = f"📈 Tu panel de la demo:\n/panel?demo={sid}"
         return respuesta

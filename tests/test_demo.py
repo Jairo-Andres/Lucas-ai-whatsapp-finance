@@ -104,3 +104,11 @@ def test_endpoint_media_y_recibo_de_ejemplo(session_factory):
         assert "$12.000" in r.json()["respuesta"]
         assert c.get("/demo/recibo-ejemplo.jpg").headers["content-type"] == "image/jpeg"
         del app.state.convertir_demo
+
+
+def test_deshacer_no_borra_datos_de_ejemplo(d):
+    sid = d.nueva_sesion()
+    assert "datos de ejemplo" in d.responder(sid, "deshacer", llm=None)
+    d.responder(sid, "taxi 9 mil", llm=None)
+    assert "taxi" in d.responder(sid, "deshacer", llm=None)
+    assert "datos de ejemplo" in d.responder(sid, "deshacer", llm=None)

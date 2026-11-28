@@ -172,9 +172,14 @@ def resumen_mes(s: Session, usuario: Usuario, ahora: datetime | None = None) -> 
     return {"ingresos": ingresos, "gastos": sum(gastos.values()), "por_categoria": gastos}
 
 
+SEMILLA = "semilla-"
+
+
 def borrar_ultimo(s: Session, usuario: Usuario) -> Movimiento | None:
     ultimo = s.scalar(
-        select(Movimiento).where(Movimiento.usuario_id == usuario.id)
+        select(Movimiento).where(Movimiento.usuario_id == usuario.id,
+                                 # Los datos de ejemplo de la demo web no se pueden deshacer.
+                                 Movimiento.mensaje_id.not_like(f"{SEMILLA}%"))
         .order_by(Movimiento.fecha.desc(), Movimiento.id.desc()).limit(1)
     )
     if ultimo is not None:
