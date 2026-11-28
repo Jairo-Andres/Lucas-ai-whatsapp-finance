@@ -132,11 +132,13 @@ def _ejecutar_tarea(request: Request, generar, plantilla=None) -> dict:
             if texto is None:
                 sin_contenido += 1
                 continue
-            request.app.state.enviar(u.destino, texto)
+            if destino := db.leer_destino(u.destino):
+                request.app.state.enviar(destino, texto)
             enviados += 1
         for u in fuera if plantilla else []:
             datos = plantilla(s, u.id, ahora)
-            if datos and request.app.state.enviar_plantilla(u.destino, *datos):
+            destino = db.leer_destino(u.destino)
+            if datos and destino and request.app.state.enviar_plantilla(destino, *datos):
                 con_plantilla += 1
     return {"enviados": enviados, "con_plantilla": con_plantilla, "sin_contenido": sin_contenido,
             "fuera_de_ventana": len(fuera) - con_plantilla}

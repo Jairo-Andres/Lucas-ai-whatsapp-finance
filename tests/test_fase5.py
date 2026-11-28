@@ -87,10 +87,13 @@ def test_contactables_respeta_la_ventana_de_24h(session_factory):
     assert [u.destino for u in dentro] == ["CO.reciente"] and [u.destino for u in fuera] == ["CO.viejo"]
 
 
-def test_registrar_contacto_no_guarda_numeros(session_factory):
+def test_registrar_contacto_cifra_numeros(session_factory):
     with session_factory() as s:
-        assert db.registrar_contacto(s, "573001112233", AHORA).destino is None
+        guardado = db.registrar_contacto(s, "573001112233", AHORA).destino
+        assert guardado.startswith("enc:") and "573001112233" not in guardado and len(guardado) <= 128
+        assert db.leer_destino(guardado) == "573001112233"
         assert db.registrar_contacto(s, "CO.xyz", AHORA).destino == "CO.xyz"
+        assert db.leer_destino("enc:corrupto") is None
 
 
 # ── Panel ───────────────────────────────────────────────────────────────────

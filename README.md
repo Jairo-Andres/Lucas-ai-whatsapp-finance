@@ -41,7 +41,7 @@ flowchart LR
 - **LLM con salvaguardas:** salida JSON validada con Pydantic. Si el modelo inventa un monto, falla o no responde, se usan las reglas.
 - **Proveedor configurable:** cualquier API compatible con OpenAI (Groq por defecto). Sin clave, funciona solo con reglas.
 - **Idempotencia:** el id del mensaje es único en la base de datos, así que un reintento de Meta no duplica el registro.
-- **Privacidad:** el teléfono se guarda como hash con sal, nunca en claro.
+- **Privacidad:** el teléfono se identifica con un hash con sal y, para los mensajes programados, se guarda cifrado (Fernet), nunca en claro.
 - **Calidad medida:** datasets de mensajes en español colombiano (transacciones e intenciones) con umbrales mínimos de precisión. `python -m evals.run` compara reglas, el modo híbrido y el LLM solo. El workflow `evals.yml` lo corre en CI y publica la tabla en el resumen de cada ejecución.
 
 ## Uso

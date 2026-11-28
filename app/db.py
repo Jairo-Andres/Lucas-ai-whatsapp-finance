@@ -1,5 +1,6 @@
 """Modelo de datos. SQLite en local y en tests; Postgres (Supabase) en producción."""
 
+import base64
 import hashlib
 import re
 from datetime import datetime, timezone
@@ -9,6 +10,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import settings
 from app.extraction import Transaccion
@@ -96,11 +99,32 @@ def obtener_o_crear_usuario(s: Session, telefono: str) -> Usuario:
     return usuario
 
 
+_CIFRADO = "enc:"
+
+
+def _fernet() -> Fernet:
+    clave = hashlib.sha256(f"destino:{settings.phone_hash_salt}".encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(clave))
+
+
+def cifrar_destino(remitente: str) -> str:
+    """El BSUID se guarda tal cual; un número de teléfono, solo cifrado."""
+    return _CIFRADO + _fernet().encrypt(remitente.encode()).decode() if remitente.isdigit() else remitente
+
+
+def leer_destino(destino: str) -> str | None:
+    if not destino.startswith(_CIFRADO):
+        return destino
+    try:
+        return _fernet().decrypt(destino[len(_CIFRADO):].encode()).decode()
+    except InvalidToken:  # cambió la sal: el usuario vuelve a quedar contactable al escribir
+        return None
+
+
 def registrar_contacto(s: Session, remitente: str, ahora: datetime | None = None) -> Usuario:
     usuario = obtener_o_crear_usuario(s, remitente)
     usuario.ultimo_mensaje = ahora or datetime.now(timezone.utc)
-    if not remitente.isdigit():
-        usuario.destino = remitente
+    usuario.destino = cifrar_destino(remitente)
     s.commit()
     return usuario
 
