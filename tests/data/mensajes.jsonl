@@ -1,0 +1,40 @@
+{"mensaje": "almuerzo 18 mil", "tipo": "gasto", "monto": 18000, "categoria": "comida"}
+{"mensaje": "#gasto 45000 almuerzo en el centro", "tipo": "gasto", "monto": 45000, "categoria": "comida"}
+{"mensaje": "pagué 45 lucas de taxi", "tipo": "gasto", "monto": 45000, "categoria": "transporte"}
+{"mensaje": "uber a la u 12.500", "tipo": "gasto", "monto": 12500, "categoria": "transporte"}
+{"mensaje": "recarga tullave 20k", "tipo": "gasto", "monto": 20000, "categoria": "otros"}
+{"mensaje": "pasaje transmilenio 3.200", "tipo": "gasto", "monto": 3200, "categoria": "transporte"}
+{"mensaje": "gasolina 80 mil", "tipo": "gasto", "monto": 80000, "categoria": "transporte"}
+{"mensaje": "arriendo 1,2 millones", "tipo": "gasto", "monto": 1200000, "categoria": "hogar"}
+{"mensaje": "pagué el recibo de la luz 95 mil", "tipo": "gasto", "monto": 95000, "categoria": "hogar"}
+{"mensaje": "internet del mes 89.900", "tipo": "gasto", "monto": 89900, "categoria": "hogar"}
+{"mensaje": "mercado en el D1 156 mil", "tipo": "gasto", "monto": 156000, "categoria": "comida"}
+{"mensaje": "domicilio rappi 32k", "tipo": "gasto", "monto": 32000, "categoria": "comida"}
+{"mensaje": "tinto y empanada 5 mil", "tipo": "gasto", "monto": 5000, "categoria": "comida"}
+{"mensaje": "droguería acetaminofén 8.500", "tipo": "gasto", "monto": 8500, "categoria": "salud"}
+{"mensaje": "cita odontología 60 mil", "tipo": "gasto", "monto": 60000, "categoria": "salud"}
+{"mensaje": "netflix 26.900", "tipo": "gasto", "monto": 26900, "categoria": "entretenimiento"}
+{"mensaje": "cine con la novia 40 lucas", "tipo": "gasto", "monto": 40000, "categoria": "entretenimiento"}
+{"mensaje": "cervezas el viernes 70 mil", "tipo": "gasto", "monto": 70000, "categoria": "entretenimiento"}
+{"mensaje": "matrícula del semestre 4,5 millones", "tipo": "gasto", "monto": 4500000, "categoria": "educacion"}
+{"mensaje": "curso en udemy 39.900", "tipo": "gasto", "monto": 39900, "categoria": "educacion"}
+{"mensaje": "fotocopias 2 mil", "tipo": "gasto", "monto": 2000, "categoria": "educacion"}
+{"mensaje": "tenis nuevos 250 mil", "tipo": "gasto", "monto": 250000, "categoria": "compras"}
+{"mensaje": "regalo de cumpleaños de mi mamá 120k", "tipo": "gasto", "monto": 120000, "categoria": "compras"}
+{"mensaje": "plan del celular 55 mil", "tipo": "gasto", "monto": 55000, "categoria": "hogar"}
+{"mensaje": "parqueadero 6 mil", "tipo": "gasto", "monto": 6000, "categoria": "transporte"}
+{"mensaje": "peaje 18.300", "tipo": "gasto", "monto": 18300, "categoria": "transporte"}
+{"mensaje": "me pagaron la quincena 1,2 millones", "tipo": "ingreso", "monto": 1200000, "categoria": "salario"}
+{"mensaje": "salario 2.800.000", "tipo": "ingreso", "monto": 2800000, "categoria": "salario"}
+{"mensaje": "#ingreso 300000 venta de la bici", "tipo": "ingreso", "monto": 300000, "categoria": "otros"}
+{"mensaje": "me consignaron 150 mil del freelance", "tipo": "ingreso", "monto": 150000, "categoria": "otros"}
+{"mensaje": "recibí 50 lucas de mi tía", "tipo": "ingreso", "monto": 50000, "categoria": "otros"}
+{"mensaje": "vendí el celular viejo 400k", "tipo": "ingreso", "monto": 400000, "categoria": "otros"}
+{"mensaje": "prima de diciembre 1 millón 400 mil", "tipo": "ingreso", "monto": 1400000, "categoria": "salario"}
+{"mensaje": "me transfirieron 2 palos", "tipo": "ingreso", "monto": 2000000, "categoria": "otros"}
+{"mensaje": "nómina 3,1 millones", "tipo": "ingreso", "monto": 3100000, "categoria": "salario"}
+{"mensaje": "spotify 16.900", "tipo": "gasto", "monto": 16900, "categoria": "entretenimiento"}
+{"mensaje": "administración del apto 210 mil", "tipo": "gasto", "monto": 210000, "categoria": "hogar"}
+{"mensaje": "desayuno en la panadería 9 mil", "tipo": "gasto", "monto": 9000, "categoria": "comida"}
+{"mensaje": "examen de sangre 45 mil", "tipo": "gasto", "monto": 45000, "categoria": "salud"}
+{"mensaje": "$35.000 ropa", "tipo": "gasto", "monto": 35000, "categoria": "compras"}

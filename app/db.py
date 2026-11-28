@@ -1,0 +1,99 @@
+"""Modelo de datos. SQLite en local y en tests; Postgres (Supabase) en producción."""
+
+import hashlib
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    BigInteger, DateTime, ForeignKey, String, create_engine, func, select,
+)
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+from app.config import settings
+from app.extraction import Transaccion
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # El teléfono no se guarda en claro: solo un hash con sal (seudonimización).
+    telefono_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    creado: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Movimiento(Base):
+    __tablename__ = "movimientos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    # Id del mensaje de WhatsApp: único para que un reintento de Meta no duplique.
+    mensaje_id: Mapped[str] = mapped_column(String(128), unique=True)
+    tipo: Mapped[str] = mapped_column(String(10))
+    monto: Mapped[int] = mapped_column(BigInteger)
+    descripcion: Mapped[str] = mapped_column(String(200))
+    categoria: Mapped[str] = mapped_column(String(30))
+    fuente: Mapped[str] = mapped_column(String(10))
+    fecha: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
+    )
+
+
+def _crear_engine(url: str):
+    kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
+    return create_engine(url, **kwargs)
+
+
+engine = _crear_engine(settings.database_url)
+SessionLocal = sessionmaker(engine, expire_on_commit=False)
+
+
+def iniciar_bd(eng=None) -> None:
+    Base.metadata.create_all(eng or engine)
+
+
+def hash_telefono(telefono: str) -> str:
+    return hashlib.sha256(f"{settings.phone_hash_salt}:{telefono}".encode()).hexdigest()
+
+
+def obtener_o_crear_usuario(s: Session, telefono: str) -> Usuario:
+    h = hash_telefono(telefono)
+    usuario = s.scalar(select(Usuario).where(Usuario.telefono_hash == h))
+    if usuario is None:
+        usuario = Usuario(telefono_hash=h)
+        s.add(usuario)
+        s.flush()
+    return usuario
+
+
+def ya_procesado(s: Session, mensaje_id: str) -> bool:
+    return s.scalar(select(Movimiento.id).where(Movimiento.mensaje_id == mensaje_id)) is not None
+
+
+def guardar_movimiento(s: Session, usuario: Usuario, mensaje_id: str, t: Transaccion) -> bool:
+    """Guarda y devuelve True; False si el mensaje ya estaba (idempotencia)."""
+    s.add(Movimiento(
+        usuario_id=usuario.id, mensaje_id=mensaje_id, tipo=t.tipo.value, monto=t.monto,
+        descripcion=t.descripcion, categoria=t.categoria.value, fuente=t.fuente,
+    ))
+    try:
+        s.commit()
+        return True
+    except IntegrityError:
+        s.rollback()
+        return False
+
+
+def resumen_mes(s: Session, usuario: Usuario, ahora: datetime | None = None) -> dict:
+    ahora = ahora or datetime.now(timezone.utc)
+    inicio = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    filas = s.execute(
+        select(Movimiento.tipo, Movimiento.categoria, func.sum(Movimiento.monto))
+        .where(Movimiento.usuario_id == usuario.id, Movimiento.fecha >= inicio)
+        .group_by(Movimiento.tipo, Movimiento.categoria)
+    ).all()
+    gastos = {cat: int(total) for tipo, cat, total in filas if tipo == "gasto"}
+    ingresos = sum(int(total) for tipo, _, total in filas if tipo == "ingreso")
+    return {"ingresos": ingresos, "gastos": sum(gastos.values()), "por_categoria": gastos}

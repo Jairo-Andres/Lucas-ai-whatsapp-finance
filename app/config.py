@@ -1,0 +1,23 @@
+import os
+from dataclasses import dataclass, field
+
+
+def _env(nombre: str, defecto: str = "") -> str:
+    return os.environ.get(nombre, defecto)
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = field(default_factory=lambda: _env("DATABASE_URL", "sqlite:///./finanzas.db"))
+    whatsapp_token: str = field(default_factory=lambda: _env("WHATSAPP_TOKEN"))
+    whatsapp_phone_number_id: str = field(default_factory=lambda: _env("WHATSAPP_PHONE_NUMBER_ID"))
+    whatsapp_app_secret: str = field(default_factory=lambda: _env("WHATSAPP_APP_SECRET"))
+    whatsapp_verify_token: str = field(default_factory=lambda: _env("WHATSAPP_VERIFY_TOKEN"))
+    graph_api_version: str = field(default_factory=lambda: _env("GRAPH_API_VERSION", "v23.0"))
+    llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
+    llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL", "https://api.groq.com/openai/v1"))
+    llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "llama-3.3-70b-versatile"))
+    phone_hash_salt: str = field(default_factory=lambda: _env("PHONE_HASH_SALT", "solo-para-desarrollo"))
+
+
+settings = Settings()
