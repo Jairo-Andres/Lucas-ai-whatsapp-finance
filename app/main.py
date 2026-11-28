@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 
 from app import agent, db, demo, multimedia, panel, presupuestos, rag, reportes, whatsapp
@@ -223,6 +224,42 @@ def demo_mensaje(request: Request, sesion: str = Body(...), texto: str = Body(..
     except Exception:
         log.exception("Error en la demo")
         return {"respuesta": "Tuve un problema con eso 😓 Inténtalo de nuevo."}
+
+
+def _convertir_demo(tipo: str, contenido: bytes, mime: str) -> str:
+    return multimedia.transcribir(contenido, mime) if tipo == "audio" else multimedia.leer_recibo(contenido, mime)
+
+
+@app.post("/api/demo/media")
+async def demo_media(request: Request, sesion: str = Query(...), tipo: str = Query(...)):
+    """Cuerpo crudo (no multipart) para no añadir dependencias: el tipo MIME va en Content-Type."""
+    permitido, _ = request.app.state.limitador.permitir(f"demo:{_ip(request)}")
+    if not permitido:
+        raise HTTPException(status_code=429, detail=LIMITE_MENSAJES)
+    limite = demo.MAX_MEDIA_BYTES.get(tipo, 0)
+    contenido = bytearray()
+    async for parte in request.stream():
+        contenido += parte
+        if len(contenido) > limite:
+            return {"respuesta": "El archivo es muy grande (máximo 30 s de audio o 4 MB de foto)."}
+    convertir = getattr(request.app.state, "convertir_demo", _convertir_demo)
+    try:
+        respuesta = await run_in_threadpool(
+            request.app.state.demo.responder_media, sesion, tipo, bytes(contenido),
+            request.headers.get("content-type", ""), request.app.state.llm, convertir)
+        return {"respuesta": respuesta}
+    except KeyError:
+        raise HTTPException(status_code=404, detail="La sesión caducó. Pulsa «Reiniciar».") from None
+    except demo.ErrorDemo as exc:
+        return {"respuesta": str(exc)}
+    except Exception:
+        log.exception("Error en la demo (media)")
+        return {"respuesta": "Tuve un problema con eso 😓 Inténtalo de nuevo."}
+
+
+@app.get("/demo/recibo-ejemplo.jpg", include_in_schema=False)
+def recibo_ejemplo():
+    return FileResponse(Path(__file__).parent / "static" / "recibo-ejemplo.jpg")
 
 
 @app.delete("/api/demo/sesion/{sesion}", status_code=204)

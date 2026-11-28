@@ -48,7 +48,7 @@ flowchart LR
 
 ## Demo en la web
 
-En **[/demo](https://finanzas-whatsapp-ia.onrender.com/demo)** cualquiera puede hablar con el mismo agente sin WhatsApp. Cada visita recibe una base SQLite en memoria, copiada de una plantilla con dos meses de gastos de ejemplo y la base de conocimiento ya vectorizada. Nada se escribe en Postgres, y la sesión se borra al pulsar «Reiniciar» o tras 30 minutos sin uso. Tiene límites por IP y por sesión, y su panel usa los datos de la propia sesión. Como corre en el plan gratis de Render, la primera respuesta puede tardar si el servidor estaba dormido.
+En **[/demo](https://finanzas-whatsapp-ia.onrender.com/demo)** cualquiera puede hablar con el mismo agente sin WhatsApp. Cada visita recibe una base SQLite en memoria, copiada de una plantilla con dos meses de gastos de ejemplo y la base de conocimiento ya vectorizada. Nada se escribe en Postgres, y la sesión se borra al pulsar «Reiniciar» o tras 30 minutos sin uso. También acepta notas de voz (grabadas en el navegador) y fotos de recibos, con un recibo ficticio de ejemplo a un clic. Como usan la misma cuota gratuita que el bot de WhatsApp, se limitan a 3 por sesión y 50 al día. Tiene límites por IP y por sesión, y su panel usa los datos de la propia sesión. Como corre en el plan gratis de Render, la primera respuesta puede tardar si el servidor estaba dormido.
 
 ## Uso
 
@@ -225,7 +225,7 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Classic ML vs. LLM:** a TF-IDF + logistic regression baseline scores 38% on the holdout with 40 examples and 70% when distilled from 540 LLM-generated examples, versus 90% for the hybrid pipeline, at a fraction of the latency.
 - **Robustness:** per-user rate limiting, LLM retries on 429, an approved WhatsApp template outside the 24-hour window, and a keep-alive ping.
 
-Try it in the browser at **[/demo](https://finanzas-whatsapp-ia.onrender.com/demo)**: the same agent on an isolated in-memory SQLite session seeded with sample data, so no real data is touched.
+Try it in the browser at **[/demo](https://finanzas-whatsapp-ia.onrender.com/demo)**: the same agent on an isolated in-memory SQLite session seeded with sample data, so no real data is touched. It also accepts voice notes and receipt photos, with a quota of 3 per session.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
 

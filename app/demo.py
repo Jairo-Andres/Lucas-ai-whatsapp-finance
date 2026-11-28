@@ -28,6 +28,12 @@ MAX_SESIONES = 100
 CADUCIDAD_S = 30 * 60
 MAX_MENSAJES = 30          # por sesión
 MAX_CARACTERES = 300
+# Notas de voz y recibos usan la misma cuota gratuita que el bot de WhatsApp: límites estrictos.
+MAX_MEDIA_SESION = 3
+MAX_MEDIA_DIA = 50
+MAX_MEDIA_BYTES = {"audio": 1_000_000, "image": 4_000_000}  # ~30 s de audio comprimido / foto
+MIMES = {"audio": ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"),
+         "image": ("image/jpeg", "image/png", "image/webp")}
 VIGENCIA_PLANTILLA_S = 6 * 3600  # los datos de ejemplo se regeneran para que «este mes» tenga sentido
 _ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -84,6 +90,7 @@ class _Sesion:
     creada: float
     usada: float
     mensajes: int = 0
+    media: int = 0
     candado: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -96,6 +103,7 @@ class Demo:
         self._candado = threading.Lock()
         self._plantilla: sqlite3.Connection | None = None
         self._plantilla_creada = 0.0
+        self._media_dia: tuple[str, int] = ("", 0)
 
     # ── plantilla ───────────────────────────────────────────────────────────
     def _copia_de_plantilla(self):
@@ -160,6 +168,31 @@ class Demo:
         if respuesta.startswith("📈"):  # el panel real vive en Postgres: en la demo se abre el de la sesión
             respuesta = f"📈 Tu panel de la demo:\n/panel?demo={sid}"
         return respuesta
+
+    def responder_media(self, sid: str, tipo: str, contenido: bytes, mime: str, llm, convertir) -> str:
+        """Convierte el audio o la foto en texto con `convertir(tipo, contenido, mime)` y lo pasa al agente."""
+        mime = (mime or "").split(";")[0].strip().lower()
+        if tipo not in MIMES or mime not in MIMES[tipo]:
+            raise ErrorDemo("Formato no soportado: envía una nota de voz o una foto JPG/PNG.")
+        if not contenido or len(contenido) > MAX_MEDIA_BYTES[tipo]:
+            raise ErrorDemo("El archivo es muy grande (máximo 30 s de audio o 4 MB de foto).")
+        sesion = self._sesion(sid)
+        with self._candado:
+            hoy = self._ahora().date().isoformat()
+            dia, usados = self._media_dia if self._media_dia[0] == hoy else (hoy, 0)
+            if usados >= MAX_MEDIA_DIA:
+                raise ErrorDemo("Por hoy se agotaron las notas de voz y fotos de la demo 🙏 Prueba escribiendo.")
+            if sesion.media >= MAX_MEDIA_SESION:
+                raise ErrorDemo(f"La demo permite {MAX_MEDIA_SESION} notas de voz o fotos por sesión. Sigue escribiendo 🙂")
+            self._media_dia = (dia, usados + 1)
+            sesion.media += 1
+        try:
+            texto = convertir(tipo, contenido, mime)
+        except Exception as exc:  # noqa: BLE001
+            raise ErrorDemo("No pude entender la nota de voz 🎙️ Intenta de nuevo." if tipo == "audio" else
+                            "No pude leer un total en esa imagen 🧾 Prueba con una foto más nítida o escríbelo.") from exc
+        prefijo = f"🎙️ Escuché: «{texto}»\n" if tipo == "audio" else f"🧾 Leí: {texto}\n"
+        return prefijo + self.responder(sid, texto[:MAX_CARACTERES], llm)
 
     def datos_panel(self, sid: str) -> dict:
         from app import panel

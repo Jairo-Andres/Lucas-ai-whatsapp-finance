@@ -46,6 +46,10 @@
   input:focus { border-color:var(--cabecera); }
   form button { font:inherit; color:#fff; background:var(--cabecera); border:0; border-radius:20px; padding:0 16px; cursor:pointer; }
   form button:disabled { opacity:.5; cursor:default; }
+  form .icono { background:transparent; color:var(--texto); border:1px solid var(--borde); padding:0 11px; font-size:18px; }
+  form .icono.grabando { background:#d1495b; color:#fff; border-color:#d1495b; animation:pulso 1s infinite; }
+  @keyframes pulso { 50% { opacity:.6; } }
+  .burbuja img { display:block; max-width:180px; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -55,16 +59,19 @@
     <button id="reiniciar" type="button" title="Borra esta sesión y empieza con datos nuevos">Reiniciar</button>
   </header>
   <p class="aviso">Es el mismo agente que responde en WhatsApp, con datos ficticios que se borran al cerrar la sesión.
-    Sin notas de voz ni fotos en la web. <a href="https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance">Código</a></p>
+    Puedes enviar hasta 3 notas de voz o fotos de recibos por sesión. <a href="https://github.com/Jairo-Andres/Lucas-ai-whatsapp-finance">Código</a></p>
   <div id="chat" aria-live="polite"></div>
   <div class="sugerencias" id="sugerencias"></div>
   <form id="form" autocomplete="off">
+    <button type="button" class="icono" id="microfono" title="Mantén pulsado o pulsa para grabar una nota de voz (máx. 30 s)" aria-label="Grabar nota de voz">🎙️</button>
+    <button type="button" class="icono" id="foto" title="Enviar foto de un recibo" aria-label="Enviar foto de recibo">📷</button>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp" hidden>
     <input id="texto" maxlength="300" placeholder="Escribe, p. ej. «almuerzo 18 mil»" aria-label="Mensaje">
     <button id="enviar">Enviar</button>
   </form>
 </div>
 <script>
-const SUGERENCIAS = ["almuerzo 18 mil", "me pagaron la quincena 1,2 millones", "¿cuánto gasté en comida este mes?",
+const SUGERENCIAS = ["🧾 recibo de ejemplo", "almuerzo 18 mil", "me pagaron la quincena 1,2 millones", "¿cuánto gasté en comida este mes?",
   "resumen", "presupuesto comida 400 mil", "busca lo del cine", "¿qué es un fondo de emergencia?", "panel", "deshacer", "ayuda"];
 const chat = document.getElementById("chat"), entrada = document.getElementById("texto"),
       boton = document.getElementById("enviar");
@@ -121,10 +128,91 @@ async function enviar(texto) {
 const pedir = texto => fetch("/api/demo/mensaje", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sesion, texto }) });
 
+// ── Notas de voz y fotos ───────────────────────────────────────────────────
+async function enviarMedia(tipo, blob, vista) {
+  if (boton.disabled) return;
+  const b = burbuja(tipo === "audio" ? "🎙️ nota de voz" : "", "yo");
+  if (vista) { const img = document.createElement("img"); img.src = vista; img.alt = "Recibo enviado"; b.appendChild(img); }
+  boton.disabled = true;
+  const pensando = burbuja(tipo === "audio" ? "escuchando…" : "leyendo el recibo…", "bot", "escribiendo");
+  try {
+    if (!sesion) await nuevaSesion();
+    const subir = () => fetch(`/api/demo/media?sesion=${sesion}&tipo=${tipo}`,
+                              { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+    let r = await subir();
+    if (r.status === 404) { await nuevaSesion(); r = await subir(); }
+    const d = await r.json();
+    pensando.remove();
+    burbuja(r.ok ? d.respuesta : (d.detail || "Algo salió mal."), "bot");
+  } catch (e) {
+    pensando.remove();
+    burbuja("No se pudo enviar. Inténtalo de nuevo.", "bot");
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function reciboDeEjemplo() {
+  const blob = await (await fetch("/demo/recibo-ejemplo.jpg")).blob();
+  enviarMedia("image", blob, URL.createObjectURL(blob));
+}
+
+// Las fotos del celular pesan mucho: se reducen a 1600 px en JPEG antes de subirlas.
+function reducir(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : mal(new Error("imagen")), "image/jpeg", 0.85);
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+const archivo = document.getElementById("archivo");
+document.getElementById("foto").addEventListener("click", () => archivo.click());
+archivo.addEventListener("change", async () => {
+  const f = archivo.files[0];
+  archivo.value = "";
+  if (!f) return;
+  try { const b = await reducir(f); enviarMedia("image", b, URL.createObjectURL(b)); }
+  catch { burbuja("No pude abrir esa imagen.", "bot"); }
+});
+
+const mic = document.getElementById("microfono");
+let grabadora = null, corte = null;
+if (!window.MediaRecorder || !navigator.mediaDevices) mic.hidden = true;
+mic.addEventListener("click", async () => {
+  if (grabadora) { grabadora.stop(); return; }
+  let flujo;
+  try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { burbuja("Necesito permiso para usar el micrófono 🎙️", "bot"); return; }
+  const tipo = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t));
+  grabadora = new MediaRecorder(flujo, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined);
+  const trozos = [];
+  grabadora.ondataavailable = e => e.data.size && trozos.push(e.data);
+  grabadora.onstop = () => {
+    clearTimeout(corte);
+    flujo.getTracks().forEach(t => t.stop());
+    mic.classList.remove("grabando"); mic.textContent = "🎙️";
+    const blob = new Blob(trozos, { type: (grabadora.mimeType || "audio/webm").split(";")[0] });
+    grabadora = null;
+    if (blob.size > 2000) enviarMedia("audio", blob);
+  };
+  grabadora.start();
+  mic.classList.add("grabando"); mic.textContent = "⏹";
+  corte = setTimeout(() => grabadora && grabadora.stop(), 30000);
+});
+
 function bienvenida() {
   chat.innerHTML = "";
   burbuja("Hola 👋 Soy Lucas, tu asistente de finanzas. Escríbeme como a un amigo: *taxi 15 lucas*, " +
           "*¿cuánto gasté esta semana?* o *¿qué es la regla 50/30/20?*\n" +
+          "También puedes mandarme una nota de voz 🎙️ o la foto de un recibo 📷.\n" +
           "Ya tienes dos meses de gastos de ejemplo cargados. La primera respuesta puede tardar si el servidor estaba dormido.", "bot");
 }
 
@@ -139,7 +227,7 @@ const caja = document.getElementById("sugerencias");
 for (const s of SUGERENCIAS) {
   const b = document.createElement("button");
   b.type = "button"; b.textContent = s;
-  b.addEventListener("click", () => enviar(s));
+  b.addEventListener("click", () => s.startsWith("🧾") ? reciboDeEjemplo() : enviar(s));
   caja.appendChild(b);
 }
 bienvenida();

@@ -62,3 +62,45 @@ def test_no_escribe_en_la_base_real(session_factory):
         assert c.get("/demo").status_code == 200
     with session_factory() as s:
         assert s.query(db.Movimiento).count() == 0
+
+
+def test_nota_de_voz_y_recibo(d):
+    sid = d.nueva_sesion()
+    textos = {"audio": "gasté 35 mil en el almuerzo", "image": "Recibo Minimercado comida 55.900"}
+    convertir = lambda tipo, contenido, mime: textos[tipo]  # noqa: E731
+    r = d.responder_media(sid, "audio", b"x" * 5000, "audio/webm;codecs=opus", None, convertir)
+    assert r.startswith("🎙️ Escuché: «gasté 35 mil en el almuerzo»") and "$35.000" in r
+    r = d.responder_media(sid, "image", b"x" * 5000, "image/jpeg", None, convertir)
+    assert r.startswith("🧾 Leí:") and "$55.900" in r
+
+
+def test_media_validada_y_limitada(d):
+    sid = d.nueva_sesion()
+    ok = lambda *a: "taxi 10 mil"  # noqa: E731
+    with pytest.raises(demo.ErrorDemo, match="Formato"):
+        d.responder_media(sid, "image", b"x", "application/pdf", None, ok)
+    with pytest.raises(demo.ErrorDemo, match="grande"):
+        d.responder_media(sid, "audio", b"x" * (demo.MAX_MEDIA_BYTES["audio"] + 1), "audio/webm", None, ok)
+    for _ in range(demo.MAX_MEDIA_SESION):
+        d.responder_media(sid, "audio", b"x", "audio/webm", None, ok)
+    with pytest.raises(demo.ErrorDemo, match="por sesión"):
+        d.responder_media(sid, "audio", b"x", "audio/webm", None, ok)
+
+
+def test_fallo_de_conversion_da_mensaje_claro(d):
+    def falla(*a):
+        raise RuntimeError("sin cuota")
+    sid = d.nueva_sesion()
+    with pytest.raises(demo.ErrorDemo, match="más nítida"):
+        d.responder_media(sid, "image", b"x", "image/png", None, falla)
+
+
+def test_endpoint_media_y_recibo_de_ejemplo(session_factory):
+    with TestClient(app) as c:
+        app.state.convertir_demo = lambda tipo, contenido, mime: "uber 12 mil"
+        sid = c.post("/api/demo/sesion").json()["sesion"]
+        r = c.post("/api/demo/media", params={"sesion": sid, "tipo": "audio"}, content=b"x" * 3000,
+                   headers={"Content-Type": "audio/webm"})
+        assert "$12.000" in r.json()["respuesta"]
+        assert c.get("/demo/recibo-ejemplo.jpg").headers["content-type"] == "image/jpeg"
+        del app.state.convertir_demo
