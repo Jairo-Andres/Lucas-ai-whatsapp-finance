@@ -169,13 +169,27 @@ En los 40 mensajes con los que se escribieron, las reglas aciertan el 100 % de l
 
 Con fastembed, todas las preguntas del dominio puntúan al menos 0,35 de similitud y las ajenas como máximo 0,23. Por eso el umbral de rechazo es 0,30. En producción se usa Gemini (`gemini-embedding-001`, 384 dimensiones), con hit@1 de 93 % y hit@3 de 96 %. Su umbral (0,61) queda entre la pregunta ajena con mayor puntaje (0,59) y la del dominio con menor puntaje (0,63). Con solo 4 preguntas ajenas, ese margen hay que vigilarlo.
 
+### Fase 6: ¿hace falta un LLM para categorizar?
+
+`python -m evals.ml` entrena un clasificador clásico (TF-IDF de caracteres y palabras + regresión logística, scikit-learn) y lo compara en el mismo holdout:
+
+| Categoría en el holdout (115 mensajes) | Exactitud | F1 macro | ms/mensaje |
+|---|---|---|---|
+| Reglas | 55 % | 0,59 | 0,1 |
+| TF-IDF + LR entrenado con 40 ejemplos | 38 % | 0,35 | 0,1 |
+| TF-IDF + LR destilado (540 ejemplos generados por el LLM + 40) | 70 % | 0,69 | 0,1 |
+| Híbrido reglas + LLM | 90 % | — | cientos de ms |
+
+Con 40 ejemplos el modelo clásico queda por debajo de las reglas (46 % ± 4 % en validación cruzada). Al entrenarlo con datos sintéticos generados por el LLM (destilación) sube a 70 %: no alcanza al LLM, pero corre sin red, sin costo y unas mil veces más rápido. Sirve como respaldo si el LLM no está disponible.
+
 ## Hoja de ruta
 - [x] **Fase 1:** webhook, extracción híbrida, base de datos, tests y CI
 - [x] **Fase 2:** agente con LangGraph y evaluación de LLM en CI
 - [x] **Fase 3:** RAG con pgvector (base de conocimiento con fuentes y búsqueda semántica de movimientos)
 - [x] **Fase 4:** servidor MCP propio (6 herramientas, recurso y prompt)
 - [x] **Fase 5:** flujos de n8n (resumen semanal, alertas) y panel web con enlace firmado
-- [ ] **Fase 6:** clasificador clásico (scikit-learn) frente al LLM
+- [x] **Fase 6:** clasificador clásico (scikit-learn) frente al LLM, con destilación
+- [x] **Extras:** notas de voz, fotos de recibos, presupuestos por categoría y límite de mensajes
 
 Inspirado en la idea de los bots de gastos por chat, como [WhatsApp-Expense-Income-Tracker](https://github.com/00CARLOSECG00/WhatsApp-Expense-Income-Tracker). Implementación y arquitectura propias.
 
@@ -197,6 +211,7 @@ Log expenses and income by texting a WhatsApp number in plain Colombian Spanish 
 - **Generalization measured:** on 115 held-out messages, category accuracy is 55% with rules and 90% with the hybrid rules + LLM pipeline.
 - **Voice notes and receipts:** voice notes are transcribed with Whisper (Groq) and receipt photos are read with Gemini vision; both become text and go through the same agent and validation.
 - **Per-category budgets** with progress shown on every expense and alerts from 80%.
+- **Classic ML vs. LLM:** a TF-IDF + logistic regression baseline scores 38% on the holdout with 40 examples and 70% when distilled from 540 LLM-generated examples, versus 90% for the hybrid pipeline, at a fraction of the latency.
 - **Robustness:** per-user rate limiting, LLM retries on 429, an approved WhatsApp template outside the 24-hour window, and a keep-alive ping.
 
 Run locally with `pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload`.
