@@ -4,10 +4,10 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 
-from app import agent, db, multimedia, panel, presupuestos, rag, reportes, whatsapp
+from app import agent, db, demo, multimedia, panel, presupuestos, rag, reportes, whatsapp
 from app.config import settings
 from app.embeddings import crear_embedder
 from app.limites import Limitador
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
     app.state.convertir_media = convertir_media
     app.state.embedder = crear_embedder()
     app.state.limitador = Limitador(maximo=20, ventana_s=600)
+    app.state.demo = demo.Demo(app.state.embedder)
     with db.SessionLocal() as s:  # primera vez: indexar la base de conocimiento
         almacen = AlmacenVectorial(s, app.state.embedder)
         if not almacen.buscar(rag.COLECCION_DOCS, "ayuda", k=1):
@@ -186,3 +187,58 @@ def api_panel(request: Request, t: str = Query(...)):
         raise HTTPException(status_code=401, detail="Enlace inválido o vencido. Escribe *panel* al bot.")
     with request.app.state.session_factory() as s:
         return panel.datos(s, usuario_id)
+
+
+# ── Demo web: el mismo agente con datos de ejemplo, en memoria y por sesión ──
+
+@app.get("/", include_in_schema=False)
+def inicio():
+    return RedirectResponse("/demo")
+
+
+@app.get("/demo", include_in_schema=False)
+def pagina_demo():
+    return FileResponse(Path(__file__).parent / "static" / "demo.html")
+
+
+@app.post("/api/demo/sesion")
+def demo_sesion(request: Request):
+    permitido, _ = request.app.state.limitador.permitir(f"demo-sesion:{_ip(request)}")
+    if not permitido:
+        raise HTTPException(status_code=429, detail="Demasiadas sesiones; espera unos minutos.")
+    return {"sesion": request.app.state.demo.nueva_sesion()}
+
+
+@app.post("/api/demo/mensaje")
+def demo_mensaje(request: Request, sesion: str = Body(...), texto: str = Body(...)):
+    permitido, _ = request.app.state.limitador.permitir(f"demo:{_ip(request)}")
+    if not permitido:
+        raise HTTPException(status_code=429, detail=LIMITE_MENSAJES)
+    try:
+        return {"respuesta": request.app.state.demo.responder(sesion, texto, request.app.state.llm)}
+    except KeyError:
+        raise HTTPException(status_code=404, detail="La sesión caducó. Pulsa «Reiniciar».") from None
+    except demo.ErrorDemo as exc:
+        return {"respuesta": str(exc)}
+    except Exception:
+        log.exception("Error en la demo")
+        return {"respuesta": "Tuve un problema con eso 😓 Inténtalo de nuevo."}
+
+
+@app.delete("/api/demo/sesion/{sesion}", status_code=204)
+def demo_cerrar(request: Request, sesion: str):
+    request.app.state.demo.cerrar(sesion)
+
+
+@app.get("/api/demo/panel")
+def demo_panel(request: Request, sesion: str = Query(...)):
+    try:
+        return request.app.state.demo.datos_panel(sesion)
+    except KeyError:
+        raise HTTPException(status_code=401, detail="La sesión de la demo caducó.") from None
+
+
+def _ip(request: Request) -> str:
+    # Render pone la IP real del cliente al inicio de X-Forwarded-For.
+    reenviada = request.headers.get("x-forwarded-for", "")
+    return reenviada.split(",")[0].strip() or (request.client.host if request.client else "?")

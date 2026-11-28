@@ -124,7 +124,8 @@ const NOMBRES = { educacion: "educación" };
 const fmt = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const pesos = v => fmt.format(Math.round(v)).replace(/\s/g, "");
 const nombre = c => { const n = NOMBRES[c] || c; return n.charAt(0).toUpperCase() + n.slice(1); };
-const token = new URLSearchParams(location.search).get("t");
+const params = new URLSearchParams(location.search);
+const token = params.get("t"), demo = params.get("demo");
 history.replaceState(null, "", location.pathname);  // el token no queda en el historial
 
 let todos = [], periodo = "mes", grafica = null;
@@ -342,9 +343,11 @@ function exportar() {
 }
 
 async function cargar() {
-  if (!token) return mostrarError("Abre este panel desde el enlace que te envía el bot (escribe «panel»).");
-  const r = await fetch("/api/panel?t=" + encodeURIComponent(token));
-  if (!r.ok) return mostrarError("El enlace no es válido o ya venció. Escribe «panel» al bot para recibir uno nuevo.");
+  if (!token && !demo) return mostrarError("Abre este panel desde el enlace que te envía el bot (escribe «panel»).");
+  const r = await fetch(demo ? "/api/demo/panel?sesion=" + encodeURIComponent(demo)
+                             : "/api/panel?t=" + encodeURIComponent(token));
+  if (!r.ok) return mostrarError(demo ? "La sesión de la demo caducó. Vuelve a /demo y escribe «panel»."
+                                     : "El enlace no es válido o ya venció. Escribe «panel» al bot para recibir uno nuevo.");
   const d = await r.json();
   todos = d.movimientos.map(m => ({ ...m, local: local(m.fecha) }));
   const select = document.getElementById("f-categoria");
