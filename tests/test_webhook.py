@@ -106,12 +106,23 @@ def test_ignora_eventos_que_no_son_texto(cliente):
 
 def test_acepta_remitente_con_id_de_usuario():
     """Formato nuevo de Meta: sin `from`, solo el ID de usuario por empresa (BSUID)."""
-    from app.whatsapp import mensajes_de_texto
+    from app.whatsapp import mensajes_entrantes
 
     payload = {"entry": [{"changes": [{"value": {
         "contacts": [{"profile": {"name": "X"}, "user_id": "CO.abc123"}],
         "messages": [{"from_user_id": "CO.abc123", "id": "wamid.1", "type": "text",
                       "text": {"body": "hola"}, "timestamp": "1"}],
     }}]}]}
-    [m] = mensajes_de_texto(payload)
+    [m] = mensajes_entrantes(payload)
     assert m.remitente == "CO.abc123" and m.texto == "hola"
+
+
+def test_rafaga_de_mensajes_se_limita(cliente):
+    from app.limites import Limitador
+    from app.main import LIMITE_MENSAJES, app
+
+    app.state.limitador = Limitador(maximo=2, ventana_s=600)
+    for i in range(4):
+        post(cliente, payload("ayuda", mensaje_id=f"wamid.r{i}"))
+    textos = [t for _, t in cliente.enviados]
+    assert len(textos) == 3 and textos[-1] == LIMITE_MENSAJES

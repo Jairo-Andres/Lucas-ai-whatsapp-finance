@@ -19,10 +19,10 @@ class ClienteLLM:
         )
         self._modelo = modelo
 
-    def completar_json(self, sistema: str, usuario: str, reintentos: int = 3) -> str:
+    def completar_json(self, sistema: str, usuario: str, reintentos: int = 3, temperatura: float = 0) -> str:
         cuerpo = {
             "model": self._modelo,
-            "temperature": 0,
+            "temperature": temperatura,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": sistema},

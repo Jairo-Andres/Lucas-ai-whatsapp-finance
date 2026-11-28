@@ -84,7 +84,7 @@ def test_contactables_respeta_la_ventana_de_24h(session_factory):
         s.add(Usuario(telefono_hash="sin-destino", ultimo_mensaje=AHORA))
         s.commit()
         dentro, fuera = reportes.contactables(s, AHORA)
-    assert [u.destino for u in dentro] == ["CO.reciente"] and fuera == 1
+    assert [u.destino for u in dentro] == ["CO.reciente"] and [u.destino for u in fuera] == ["CO.viejo"]
 
 
 def test_registrar_contacto_no_guarda_numeros(session_factory):
@@ -146,7 +146,7 @@ def test_tarea_resumen_envia_a_contactables(cliente, session_factory):
                          categoria="comida", fuente="reglas", fecha=ahora - timedelta(days=7)))
         s.commit()
     r = cliente.post("/tareas/resumen-semanal", headers={"X-API-Key": CLAVE}).json()
-    assert r == {"enviados": 1, "sin_contenido": 0, "fuera_de_ventana": 1}
+    assert r == {"enviados": 1, "con_plantilla": 0, "sin_contenido": 0, "fuera_de_ventana": 1}
     assert cliente.enviados[0][0] == "CO.activo" and "Tu semana" in cliente.enviados[0][1]
 
 
@@ -166,3 +166,24 @@ def test_bot_entrega_enlace_del_panel(session_factory, ajustes):
     with session_factory() as s:
         respuesta = agent.responder(s, "CO.abc", "wamid.p1", "panel", None)
     assert "https://bot.test/panel?t=" in respuesta
+
+
+def test_resumen_usa_plantilla_fuera_de_la_ventana(cliente, session_factory, ajustes, monkeypatch):
+    import app.main as main
+
+    monkeypatch.setattr(main, "settings", replace(ajustes, plantilla_resumen="resumen_semanal"))
+    plantillas = []
+    app.state.enviar_plantilla = lambda destino, nombre, params: plantillas.append((destino, nombre, params)) or True
+    ahora = datetime.now(timezone.utc)
+    with session_factory() as s:
+        u = Usuario(telefono_hash="v", destino="CO.viejo", ultimo_mensaje=ahora - timedelta(days=3))
+        s.add(u)
+        s.commit()
+        s.add(Movimiento(usuario_id=u.id, mensaje_id="w9", tipo="gasto", monto=80_000, descripcion="x",
+                         categoria="comida", fuente="reglas", fecha=ahora - timedelta(days=7)))
+        s.commit()
+    r = cliente.post("/tareas/resumen-semanal", headers={"X-API-Key": CLAVE}).json()
+    assert r["con_plantilla"] == 1 and r["fuera_de_ventana"] == 0 and cliente.enviados == []
+    destino, nombre, params = plantillas[0]
+    assert (destino, nombre) == ("CO.viejo", "resumen_semanal")
+    assert params[1] == "$80.000" and params[2] == "Es tu primera semana con datos."

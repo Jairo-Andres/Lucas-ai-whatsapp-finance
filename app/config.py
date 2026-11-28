@@ -21,10 +21,15 @@ class Settings:
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
     llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL", "https://api.groq.com/openai/v1"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "openai/gpt-oss-120b"))
+    whisper_model: str = field(default_factory=lambda: _env("WHISPER_MODEL", "whisper-large-v3-turbo"))
+    vision_model: str = field(default_factory=lambda: _env("VISION_MODEL", "gemini-3.1-flash-lite"))
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
     embeddings: str = field(default_factory=lambda: _env("EMBEDDINGS", "hash"))
     # Fase 5: tareas programadas (n8n) y panel web.
     tareas_api_key: str = field(default_factory=lambda: _env("TAREAS_API_KEY"))
+    # Plantilla aprobada en WhatsApp Manager para el resumen semanal fuera de la ventana de 24 h
+    # (ver docs/plantilla-resumen-semanal.md). Vacío = solo se escribe dentro de la ventana.
+    plantilla_resumen: str = field(default_factory=lambda: _env("WHATSAPP_PLANTILLA_RESUMEN"))
     panel_secret: str = field(default_factory=lambda: _env("PANEL_SECRET"))
     public_url: str = field(default_factory=lambda: _env("PUBLIC_URL", "http://localhost:8000"))
     phone_hash_salt: str = field(default_factory=lambda: _env("PHONE_HASH_SALT", "solo-para-desarrollo"))

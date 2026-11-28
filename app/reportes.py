@@ -103,11 +103,20 @@ def texto_alertas(lista: list[Alerta]) -> str:
     return "\n".join(lineas)
 
 
-def contactables(s: Session, ahora: datetime) -> tuple[list[Usuario], int]:
-    """Usuarios a los que se puede escribir ahora y cuántos quedan fuera de la ventana de 24 h."""
+def contactables(s: Session, ahora: datetime) -> tuple[list[Usuario], list[Usuario]]:
+    """(dentro, fuera) de la ventana de 24 h, entre los usuarios con destino conocido."""
     con_destino = s.scalars(select(Usuario).where(Usuario.destino.is_not(None))).all()
     dentro = [u for u in con_destino if u.ultimo_mensaje and _utc(u.ultimo_mensaje) > ahora - VENTANA]
-    return dentro, len(con_destino) - len(dentro)
+    return dentro, [u for u in con_destino if u not in dentro]
+
+
+def parametros_plantilla(r: dict) -> list[str]:
+    """Variables {{1}}, {{2}} y {{3}} de la plantilla del resumen semanal."""
+    if r["variacion"] is None:
+        comparacion = "Es tu primera semana con datos."
+    else:
+        comparacion = f"{abs(r['variacion']):.0%} {'más' if r['variacion'] > 0 else 'menos'} que la semana anterior."
+    return [f"{r['desde'].astimezone(COLOMBIA):%d/%m}", pesos(r["gastos"]), comparacion]
 
 
 def _utc(fecha: datetime) -> datetime:
