@@ -139,7 +139,7 @@ Para usar el flujo:
 | Parte | Servicio | Nota |
 |---|---|---|
 | API | Render (Docker) | El plan gratis se duerme: el primer mensaje puede tardar ~1 min |
-| Base de datos | Supabase Postgres + pgvector | `DATABASE_URL=postgresql+psycopg://...`; ejecutar antes `sql/001_pgvector.sql` |
+| Base de datos | Supabase Postgres + pgvector | `DATABASE_URL=postgresql+psycopg://...`; ejecutar antes los scripts de `sql/` en orden (001 a 003) |
 | LLM | Groq (capa gratuita) | `LLM_MODEL=openai/gpt-oss-120b`; o cualquier API compatible con OpenAI |
 | Voz y visión | Groq Whisper + Gemini | `WHISPER_MODEL`, `VISION_MODEL`, `GEMINI_API_KEY` |
 | Automatizaciones | n8n | `TAREAS_API_KEY`, `PANEL_SECRET`, `PUBLIC_URL` |
