@@ -32,9 +32,18 @@ def mensajes_de_texto(payload: dict) -> list[MensajeEntrante]:
     salida: list[MensajeEntrante] = []
     for entrada in payload.get("entry", []):
         for cambio in entrada.get("changes", []):
-            for msg in cambio.get("value", {}).get("messages", []):
-                if msg.get("type") == "text":
-                    salida.append(MensajeEntrante(msg["id"], msg["from"], msg["text"]["body"]))
+            valor = cambio.get("value", {})
+            contactos = valor.get("contacts") or [{}]
+            for msg in valor.get("messages", []):
+                if msg.get("type") != "text":
+                    continue
+                # Según la versión del webhook, el número viene en `from` o solo en `contacts`.
+                remitente = msg.get("from") or contactos[0].get("wa_id")
+                if not remitente:
+                    log.warning("Mensaje sin número de remitente; claves: %s / contacto: %s",
+                                sorted(msg), sorted(contactos[0]))
+                    continue
+                salida.append(MensajeEntrante(msg["id"], remitente, msg["text"]["body"]))
     return salida
 
 
