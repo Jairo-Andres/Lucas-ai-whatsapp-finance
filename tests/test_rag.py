@@ -124,3 +124,15 @@ def test_gemini_embedder_normaliza_y_recorta_dimensiones():
     e._http = httpx.Client(transport=httpx.MockTransport(responder), headers={"x-goog-api-key": "clave-falsa"})
     v = e.vectorizar(["a", "b"])
     assert len(v) == 2 and abs(v[0][0] - 0.6) < 1e-9 and abs(coseno(v[0], v[0]) - 1) < 1e-9
+
+
+def test_consulta_pgvector_compila_con_operador_coseno():
+    """La rama de Postgres no corre en los tests (SQLite); se verifica el SQL que genera."""
+    from sqlalchemy import select
+    from sqlalchemy.dialects import postgresql
+
+    from app.vectores import Vector_, distancia_coseno
+
+    d = distancia_coseno([0.1] * 384)
+    sql = str(select(Vector_.ref, d).order_by(d).compile(dialect=postgresql.psycopg.dialect()))
+    assert "vectores.embedding <=> %(param_1)s" in sql and "ORDER BY" in sql

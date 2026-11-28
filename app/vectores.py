@@ -11,7 +11,7 @@ para los movimientos de cada usuario (nunca se mezclan usuarios).
 from dataclasses import dataclass
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, Integer, String, Text, delete, select
+from sqlalchemy import JSON, Float, Integer, String, Text, delete, literal, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db import Base
@@ -26,6 +26,12 @@ class Vector_(Base):
     texto: Mapped[str] = mapped_column(Text)
     metadatos: Mapped[dict] = mapped_column(JSON, default=dict)
     embedding: Mapped[list] = mapped_column(JSON().with_variant(Vector(DIMENSIONES), "postgresql"))
+
+
+def distancia_coseno(q: list[float]):
+    """`embedding <=> :q` de pgvector. Se arma a mano porque la columna usa `with_variant`
+    (JSON en SQLite) y su comparador no expone `cosine_distance`."""
+    return Vector_.embedding.op("<=>", return_type=Float)(literal(q, type_=Vector(DIMENSIONES)))
 
 
 @dataclass(frozen=True)
@@ -68,7 +74,7 @@ class AlmacenVectorial:
     def buscar(self, coleccion: str, consulta: str, k: int = 3) -> list[Resultado]:
         q = self.embedder.vectorizar([consulta])[0]
         if self.es_postgres:
-            distancia = Vector_.embedding.cosine_distance(q)
+            distancia = distancia_coseno(q)
             filas = self.s.execute(
                 select(Vector_, distancia).where(Vector_.coleccion == coleccion).order_by(distancia).limit(k)
             ).all()
