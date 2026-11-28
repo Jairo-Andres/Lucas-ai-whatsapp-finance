@@ -56,6 +56,8 @@ def enviar_texto(destino: str, texto: str) -> None:
         f"https://graph.facebook.com/{settings.graph_api_version}/"
         f"{settings.whatsapp_phone_number_id}/messages"
     )
+    if not destino.isdigit() and settings.whatsapp_destino_prueba:
+        destino = settings.whatsapp_destino_prueba
     respuesta = httpx.post(
         url,
         headers={"Authorization": f"Bearer {settings.whatsapp_token}"},

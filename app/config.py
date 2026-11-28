@@ -12,6 +12,9 @@ class Settings:
     db_schema: str = field(default_factory=lambda: _env("DB_SCHEMA", "finanzas"))
     whatsapp_token: str = field(default_factory=lambda: _env("WHATSAPP_TOKEN"))
     whatsapp_phone_number_id: str = field(default_factory=lambda: _env("WHATSAPP_PHONE_NUMBER_ID"))
+    # Solo en modo de prueba de Meta: la lista de destinatarios autorizados exige el número,
+    # y Meta puede enviar únicamente el ID de usuario (BSUID). Se responde a este número.
+    whatsapp_destino_prueba: str = field(default_factory=lambda: _env("WHATSAPP_DESTINO_PRUEBA"))
     whatsapp_app_secret: str = field(default_factory=lambda: _env("WHATSAPP_APP_SECRET"))
     whatsapp_verify_token: str = field(default_factory=lambda: _env("WHATSAPP_VERIFY_TOKEN"))
     graph_api_version: str = field(default_factory=lambda: _env("GRAPH_API_VERSION", "v23.0"))
