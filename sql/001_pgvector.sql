@@ -4,18 +4,18 @@
 
 create extension if not exists vector with schema extensions;
 
-create schema if not exists finanzas;
-revoke all on schema finanzas from anon, authenticated;
+create schema if not exists finanzas_lucasia;
+revoke all on schema finanzas_lucasia from anon, authenticated;
 
-create table if not exists finanzas.usuarios (
+create table if not exists finanzas_lucasia.usuarios (
     id serial primary key,
     telefono_hash varchar(64) not null unique,
     creado timestamptz not null default now()
 );
 
-create table if not exists finanzas.movimientos (
+create table if not exists finanzas_lucasia.movimientos (
     id serial primary key,
-    usuario_id integer not null references finanzas.usuarios (id),
+    usuario_id integer not null references finanzas_lucasia.usuarios (id),
     mensaje_id varchar(128) not null unique,
     tipo varchar(10) not null,
     monto bigint not null,
@@ -24,15 +24,15 @@ create table if not exists finanzas.movimientos (
     fuente varchar(10) not null,
     fecha timestamptz not null default now()
 );
-create index if not exists ix_movimientos_usuario_id on finanzas.movimientos (usuario_id);
-create index if not exists ix_movimientos_fecha on finanzas.movimientos (fecha);
+create index if not exists ix_movimientos_usuario_id on finanzas_lucasia.movimientos (usuario_id);
+create index if not exists ix_movimientos_fecha on finanzas_lucasia.movimientos (fecha);
 
-create table if not exists finanzas.mensajes_procesados (
+create table if not exists finanzas_lucasia.mensajes_procesados (
     mensaje_id varchar(128) primary key,
     recibido timestamptz not null default now()
 );
 
-create table if not exists finanzas.vectores (
+create table if not exists finanzas_lucasia.vectores (
     id serial primary key,
     coleccion varchar(64) not null,
     ref varchar(128) not null,
@@ -40,13 +40,13 @@ create table if not exists finanzas.vectores (
     metadatos json,
     embedding extensions.vector(384) not null
 );
-create index if not exists ix_vectores_coleccion on finanzas.vectores (coleccion);
+create index if not exists ix_vectores_coleccion on finanzas_lucasia.vectores (coleccion);
 -- HNSW para búsqueda aproximada por distancia coseno.
-create index if not exists ix_vectores_embedding on finanzas.vectores
+create index if not exists ix_vectores_embedding on finanzas_lucasia.vectores
     using hnsw (embedding extensions.vector_cosine_ops);
 
 -- Defensa adicional: RLS activo y sin políticas = nadie fuera de postgres/service_role lee nada.
-alter table finanzas.usuarios enable row level security;
-alter table finanzas.movimientos enable row level security;
-alter table finanzas.mensajes_procesados enable row level security;
-alter table finanzas.vectores enable row level security;
+alter table finanzas_lucasia.usuarios enable row level security;
+alter table finanzas_lucasia.movimientos enable row level security;
+alter table finanzas_lucasia.mensajes_procesados enable row level security;
+alter table finanzas_lucasia.vectores enable row level security;
