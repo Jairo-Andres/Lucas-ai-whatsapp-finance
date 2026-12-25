@@ -45,8 +45,14 @@ Para usar el flujo de n8n:
 
 ## Detalles de funcionamiento
 
+- **Montos colombianos:** entiende `45.000`, `45k`, `45 lucas`, `1,5 millones`, `2 palos` y `1 millón 200 mil`.
+- **Notas de voz y recibos:** Whisper (Groq) transcribe las notas de voz y Gemini lee las fotos. El texto pasa por el mismo agente, así que el monto se valida con las mismas reglas que un mensaje escrito.
+- **LLM con salvaguardas:** la salida es JSON validado con Pydantic. Si el modelo inventa un monto, falla o no responde, se usan las reglas.
+- **Privacidad:** el teléfono se identifica con un hash con sal. Para los mensajes programados se guarda cifrado con Fernet, nunca en claro.
+- **Idempotencia:** el identificador del mensaje es único en la base de datos, así que un reintento de Meta no duplica el registro.
 - **RAG con pgvector:** la base de conocimiento (`conocimiento/*.md`) se divide por secciones, se vectoriza con Gemini (`gemini-embedding-001`, 384 dimensiones, capa gratuita) y se guarda en Postgres con índice HNSW.
 - **Búsqueda semántica de movimientos:** cada gasto se indexa al registrarlo, en una colección separada por usuario. «busca lo del cine» encuentra «salida con amigos al cinema».
 - **Presupuestos por categoría:** al registrar un gasto, el bot muestra cuánto llevas del tope del mes y avisa desde el 80 %.
-- **Límites:** 20 mensajes cada 10 minutos por usuario y reintentos ante el error 429 del LLM.
+- **Límites:** 20 mensajes cada 10 minutos por usuario y reintentos ante el error 429 del LLM. Fuera de la ventana de 24 h de WhatsApp se usa una plantilla aprobada.
+- **Servicio despierto:** un ping de n8n evita que Render se duerma durante el día.
 - **Demo web:** cada visita recibe una base SQLite en memoria, copiada de una plantilla con dos meses de gastos de ejemplo. Nada se escribe en Postgres. Las notas de voz y las fotos se limitan a 3 por sesión y 50 al día, porque usan la misma cuota gratuita que el bot.
