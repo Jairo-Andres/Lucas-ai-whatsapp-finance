@@ -106,6 +106,13 @@ def test_endpoint_media_y_recibo_de_ejemplo(session_factory):
         del app.state.convertir_demo
 
 
+def test_vista_previa_al_compartir():
+    c = TestClient(app)
+    assert "/demo/compartir.jpg" in c.get("/demo").text
+    r = c.get("/demo/compartir.jpg")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+
+
 def test_deshacer_no_borra_datos_de_ejemplo(d):
     sid = d.nueva_sesion()
     assert "datos de ejemplo" in d.responder(sid, "deshacer", llm=None)

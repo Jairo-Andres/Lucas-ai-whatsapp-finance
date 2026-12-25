@@ -262,6 +262,12 @@ def recibo_ejemplo():
     return FileResponse(Path(__file__).parent / "static" / "recibo-ejemplo.jpg")
 
 
+@app.get("/demo/compartir.jpg", include_in_schema=False)
+def imagen_compartir():
+    """Vista previa del enlace en LinkedIn, WhatsApp y otras redes (og:image)."""
+    return FileResponse(Path(__file__).parent / "static" / "compartir.jpg")
+
+
 @app.delete("/api/demo/sesion/{sesion}", status_code=204)
 def demo_cerrar(request: Request, sesion: str):
     request.app.state.demo.cerrar(sesion)
